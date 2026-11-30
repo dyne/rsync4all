@@ -1,0 +1,2 @@
+/* File-list extra alignment, determined using upstream rounding.c. */
+#define EXTRA_ROUNDING @RSYNC_EXTRA_ROUNDING@
