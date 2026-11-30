@@ -66,13 +66,13 @@ version through `-DRSYNC4ALL_VERSION=MAJOR.MINOR.PATCH`.
 
 - `src/` contains the upstream transfer engine and its bundled popt and zlib.
 - `src/win32/` contains the Windows filesystem, pipe, and process adapters.
-- `cmake/` contains the Windows configuration and build-time header generators.
+- `cmake/` contains the platform configuration and build-time header generators.
 - `docs/upstream/` contains the imported upstream manuals and protocol notes.
-- `tests/` contains the native Windows smoke test.
+- `tests/` contains the native Windows smoke test and upstream header parity check.
 
-The source baseline is the rsync `v3.5.2` tag at
-`41bbd895668767e155b2eb6da64f37afa9cb8724`. The Windows adapters and Python
-header generator are based on the `rsync-windows` checkout at
+The [upstream guide](docs/UPSTREAM.md) records the source baseline and the
+backport procedure. The Windows adapters and Python header generator are
+based on the `rsync-windows` checkout at
 `d978e1a253236f812e0b6b4e6f839bacff9ed80f`, with attribution retained in the
 source. The Windows process adapter relaunches the same executable for local
 copies and runs the receiver half on a thread. The upstream file identity
