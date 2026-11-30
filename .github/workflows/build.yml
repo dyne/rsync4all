@@ -1,0 +1,147 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.semver.outputs.nextStrict }}
+      tag: ${{ steps.semver.outputs.next }}
+      current: ${{ steps.semver.outputs.current }}
+    steps:
+      - name: Calculate version from Conventional Commits
+        if: github.ref == 'refs/heads/main'
+        id: semver
+        uses: ietf-tools/semver-action@46feaa27e7375da0e3d602721e9fb9573598b880 # v1.12.0
+        with:
+          token: ${{ github.token }}
+          branch: ${{ github.sha }}
+          skipInvalidTags: true
+          noNewCommitBehavior: current
+          noVersionBumpBehavior: current
+
+  windows:
+    name: Windows x64
+    needs: version
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - name: Configure, build, and test
+        env:
+          PROJECT_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cmake -S . -B build -G 'Visual Studio 17 2022' -A x64 "-DRSYNC4ALL_VERSION=$env:PROJECT_VERSION"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ctest --test-dir build -C Release --output-on-failure
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --install build --config Release --prefix out
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rsync4all-${{ needs.version.outputs.tag || github.sha }}-windows-x64
+          path: out/
+          if-no-files-found: error
+
+  linux:
+    name: Linux ${{ matrix.target }}
+    needs: version
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64
+            cpu: x86_64
+            machine: Advanced Micro Devices X86-64
+          - target: arm_64
+            cpu: aarch64
+            machine: AArch64
+          - target: arm_hf
+            cpu: arm
+            machine: ARM
+          - target: riscv_64
+            cpu: riscv64
+            machine: RISC-V
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - name: Set up the Dyne musl toolchain
+        id: musl
+        uses: dyne/musl-action@fe1d1871b096824ddb7aa158f68dd63dabdc9586
+        with:
+          target_arch: ${{ matrix.target }}
+          version: v2.11.1
+      - name: Build and verify static linking
+        env:
+          CC: ${{ steps.musl.outputs.CC }}
+          TARGET_CPU: ${{ matrix.cpu }}
+          ELF_MACHINE: ${{ matrix.machine }}
+          PROJECT_VERSION: ${{ needs.version.outputs.version }}
+          LC_ALL: C
+        run: |
+          launcher=()
+          if command -v ccache >/dev/null; then
+            launcher=(-DCMAKE_C_COMPILER_LAUNCHER=ccache)
+          fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/LinuxStatic.cmake \
+            -DCMAKE_SYSTEM_PROCESSOR="$TARGET_CPU" -DCMAKE_C_COMPILER="$CC" \
+            -DRSYNC4ALL_VERSION="$PROJECT_VERSION" "${launcher[@]}"
+          cmake --build build --parallel
+          cmake --install build --prefix out
+          readelf -hW -lW -dW out/bin/rsync4all > build/elf.txt
+          cat build/elf.txt
+          machine=$(awk '/Machine:/{sub(/.*Machine:[[:space:]]*/, ""); print}' build/elf.txt)
+          if [[ "$machine" != "$ELF_MACHINE" ]] || grep -Eq 'INTERP|\(NEEDED\)' build/elf.txt; then
+            echo 'Expected a fully static ELF for the requested target' >&2
+            exit 1
+          fi
+          if [[ "$TARGET_CPU" == arm ]]; then
+            grep -Fq 'hard-float ABI' build/elf.txt
+          fi
+      - name: Test a native static transfer
+        if: matrix.target == 'x86_64'
+        env:
+          PROJECT_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          binary="$PWD/out/bin/rsync4all"
+          "$binary" --version | grep -F "rsync4all  version ${PROJECT_VERSION:-3.5.2}  protocol version"
+          mkdir -p build/smoke/source build/smoke/destination
+          printf 'static Linux transfer\n' > build/smoke/source/file.txt
+          "$binary" -rtz build/smoke/source/ build/smoke/destination/
+          cmp build/smoke/source/file.txt build/smoke/destination/file.txt
+      - name: Package executable with its Linux permissions
+        run: tar -czf rsync4all-linux.tar.gz -C out .
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rsync4all-${{ needs.version.outputs.tag || github.sha }}-linux-${{ matrix.target }}
+          path: rsync4all-linux.tar.gz
+          if-no-files-found: error
+
+  tag:
+    name: Tag successful version
+    needs: [version, windows, linux]
+    if: github.ref == 'refs/heads/main' && needs.version.outputs.tag != needs.version.outputs.current
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - name: Push version tag
+        env:
+          VERSION_TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          git tag "$VERSION_TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$VERSION_TAG"

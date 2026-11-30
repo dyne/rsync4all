@@ -1,1 +1,2 @@
-/* Use the imported upstream release version. */
+/* Project version supplied by CI, if present. */
+#cmakedefine RSYNC_GITVER "@RSYNC4ALL_VERSION@"

@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 
-def smoke_test(executable, work_dir):
+def smoke_test(executable, work_dir, version):
     """Check transfers, delta updates, batch replay and same-file protection."""
     def run(*args, expected=0):
         result = subprocess.run(
@@ -21,7 +21,7 @@ def smoke_test(executable, work_dir):
             )
         return result.stdout
 
-    assert b"rsync4all  version 3.5.2" in run("--version")
+    assert f"rsync4all  version {version}  protocol version".encode() in run("--version")
     assert b"Usage: rsync4all" in run("--help")
     run("--daemon", expected=4)
 
@@ -89,5 +89,6 @@ def smoke_test(executable, work_dir):
 
 
 if __name__ == "__main__":
+    version = sys.argv[2] if len(sys.argv) > 2 else ""
     with tempfile.TemporaryDirectory(prefix="rsync4all-") as directory:
-        smoke_test(Path(sys.argv[1]).resolve(), Path(directory))
+        smoke_test(Path(sys.argv[1]).resolve(), Path(directory), version or "3.5.2")

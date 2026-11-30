@@ -24,15 +24,20 @@ generate_rsync_header(proto.h proto ${prototype_inputs} "${RSYNC_GENERATED_DIR}/
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${generator}" "${manual}" "${daemon_parameters}" ${prototype_inputs})
 
-# The upstream version string lives in src/version.h.
+# Local builds fall back to the upstream version in src/version.h.
+set(RSYNC_GITVER "${RSYNC4ALL_VERSION}")
 configure_file("${CMAKE_CURRENT_LIST_DIR}/git-version.h.in"
                "${RSYNC_GENERATED_DIR}/git-version.h" @ONLY)
 
+set(rounding_definitions "")
+foreach(definition IN LISTS RSYNC_PLATFORM_DEFINITIONS)
+    list(APPEND rounding_definitions "-D${definition}")
+endforeach()
 foreach(extra_rounding IN ITEMS 0 1)
     try_compile(rounding_ok "${CMAKE_CURRENT_BINARY_DIR}/rounding-check"
         "${RSYNC_SOURCE_DIR}/rounding.c"
-        CMAKE_FLAGS "-DINCLUDE_DIRECTORIES=${RSYNC_SOURCE_DIR};${RSYNC_GENERATED_DIR};${RSYNC_SOURCE_DIR}/win32/include"
-        COMPILE_DEFINITIONS "-DEXTRA_ROUNDING=${extra_rounding}" -DWIN32_LEAN_AND_MEAN -DNOMINMAX
+        CMAKE_FLAGS "-DINCLUDE_DIRECTORIES=${RSYNC_SOURCE_DIR};${RSYNC_GENERATED_DIR};${RSYNC_PLATFORM_INCLUDES}"
+        COMPILE_DEFINITIONS "-DEXTRA_ROUNDING=${extra_rounding}" ${rounding_definitions}
         OUTPUT_VARIABLE rounding_output)
     if(rounding_ok)
         set(RSYNC_EXTRA_ROUNDING "${extra_rounding}")

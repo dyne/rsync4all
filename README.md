@@ -1,8 +1,8 @@
 # rsync4all
 
-rsync4all is a native Windows build of upstream rsync 3.5.2. It uses the same
-transfer protocol and produces a standalone `rsync4all.exe`. The default remote
-shell is `ssh`, and the command on the remote host is `rsync`.
+rsync4all builds upstream rsync 3.5.2 for native Windows and static Linux. It uses
+the same transfer protocol. The default remote shell is `ssh`, and the command
+on the remote host is `rsync`.
 
 ## Build on Windows
 
@@ -31,6 +31,32 @@ The Windows build supports regular files and directories. It rejects symbolic
 links and junctions encountered during file scanning and copies hard-linked
 files independently. Unix ownership, ACLs, extended attributes, and serving
 daemon modules are unavailable. The build is configured for MSVC on x64.
+
+## Build on Linux with musl
+
+Use CMake, Ninja, Python, and a musl C toolchain. Pass the compiler and the CPU
+it targets. For example, with the Dyne x86-64 toolchain on `PATH`:
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE=cmake/LinuxStatic.cmake \
+  -DCMAKE_SYSTEM_PROCESSOR=x86_64 -DCMAKE_C_COMPILER=x86_64-linux-musl-gcc
+cmake --build build
+./build/src/rsync4all --version
+```
+
+## CI versions and artifacts
+
+GitHub Actions builds Windows x64 and all four Dyne musl targets (`x86_64`,
+`arm_64`, `arm_hf`, and `riscv_64`). The Linux jobs verify that their binaries
+have no ELF interpreter or shared-library requirements. Each build uploads an
+artifact with its executable and license.
+
+On `main`, `ietf-tools/semver-action` derives the project version from
+Conventional Commits since the previous `vMAJOR.MINOR.PATCH` tag. CMake embeds
+that version in the binaries. The workflow pushes the new tag after all
+platform builds pass. Local builds report the upstream version by default and
+accept a project version through `-DRSYNC4ALL_VERSION=MAJOR.MINOR.PATCH`.
 
 ## Source layout
 
