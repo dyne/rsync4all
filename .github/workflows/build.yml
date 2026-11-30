@@ -3,6 +3,7 @@ name: Build
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -11,16 +12,32 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   version:
     runs-on: ubuntu-24.04
     outputs:
-      version: ${{ steps.semver.outputs.nextStrict }}
-      tag: ${{ steps.semver.outputs.next }}
+      version: ${{ steps.semver.outputs.nextStrict || steps.pushed_tag.outputs.version }}
+      tag: ${{ steps.semver.outputs.next || steps.pushed_tag.outputs.tag }}
       current: ${{ steps.semver.outputs.current }}
     steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the latest version tag in main history
+        if: github.ref == 'refs/heads/main'
+        id: base_tag
+        run: |
+          base=$(git tag --merged HEAD --sort=-version:refname |
+            awk '/^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ && !found++')
+          if [[ -z "$base" ]]; then
+            echo 'No version tag is reachable from main.' >&2
+            exit 1
+          fi
+          echo "tag=$base" >> "$GITHUB_OUTPUT"
       - name: Calculate version from Conventional Commits
         if: github.ref == 'refs/heads/main'
         id: semver
@@ -28,14 +45,26 @@ jobs:
         with:
           token: ${{ github.token }}
           branch: ${{ github.sha }}
-          skipInvalidTags: true
+          fromTag: ${{ steps.base_tag.outputs.tag }}
           noNewCommitBehavior: current
           noVersionBumpBehavior: current
+      - name: Verify a pushed version tag is on main
+        if: github.ref_type == 'tag'
+        id: pushed_tag
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] &&
+             git merge-base --is-ancestor HEAD origin/main; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
 
   windows:
     name: Windows x64
     needs: version
+    if: github.ref_type != 'tag' || needs.version.outputs.tag != ''
     runs-on: windows-2022
+    env:
+      BUILD_LABEL: ${{ needs.version.outputs.tag || github.sha }}
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
       - name: Configure, build, and test
@@ -49,16 +78,22 @@ jobs:
           ctest --test-dir build -C Release --output-on-failure
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --install build --config Release --prefix out
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive -Path 'out/*' -DestinationPath "rsync4all-${env:BUILD_LABEL}-windows-x64.zip"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: rsync4all-${{ needs.version.outputs.tag || github.sha }}-windows-x64
-          path: out/
+          name: rsync4all-${{ env.BUILD_LABEL }}-windows-x64
+          path: rsync4all-${{ env.BUILD_LABEL }}-windows-x64.zip
           if-no-files-found: error
+          overwrite: true
 
   linux:
     name: Linux ${{ matrix.target }}
     needs: version
+    if: github.ref_type != 'tag' || needs.version.outputs.tag != ''
     runs-on: ubuntu-24.04
+    env:
+      BUILD_LABEL: ${{ needs.version.outputs.tag || github.sha }}
     strategy:
       fail-fast: false
       matrix:
@@ -123,25 +158,82 @@ jobs:
           "$binary" -rtz build/smoke/source/ build/smoke/destination/
           cmp build/smoke/source/file.txt build/smoke/destination/file.txt
       - name: Package executable with its Linux permissions
-        run: tar -czf rsync4all-linux.tar.gz -C out .
+        env:
+          TARGET_ARCH: ${{ matrix.target }}
+        run: tar -czf "rsync4all-$BUILD_LABEL-linux-$TARGET_ARCH.tar.gz" -C out .
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: rsync4all-${{ needs.version.outputs.tag || github.sha }}-linux-${{ matrix.target }}
-          path: rsync4all-linux.tar.gz
+          name: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}
+          path: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}.tar.gz
           if-no-files-found: error
+          overwrite: true
 
-  tag:
-    name: Tag successful version
+  release:
+    name: Publish GitHub Release
     needs: [version, windows, linux]
-    if: github.ref == 'refs/heads/main' && needs.version.outputs.tag != needs.version.outputs.current
+    if: needs.version.outputs.tag != '' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     runs-on: ubuntu-24.04
+    concurrency:
+      group: release-${{ needs.version.outputs.tag }}
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION_TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - name: Push version tag
+        with:
+          fetch-depth: 0
+      - name: Confirm this build can publish the version
+        id: publish
         env:
-          VERSION_TAG: ${{ needs.version.outputs.tag }}
+          CURRENT_TAG: ${{ needs.version.outputs.current }}
         run: |
-          git tag "$VERSION_TAG" "$GITHUB_SHA"
-          git push origin "refs/tags/$VERSION_TAG"
+          git merge-base --is-ancestor HEAD origin/main
+          tag_ref="refs/tags/$VERSION_TAG"
+          if git show-ref --verify --quiet "$tag_ref"; then
+            if [[ "$(git rev-parse "$tag_ref^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+              if [[ "$VERSION_TAG" == "$CURRENT_TAG" ]]; then
+                echo 'This commit does not bump the version.'
+                exit 0
+              fi
+              echo "Tag $VERSION_TAG points to another commit." >&2
+              exit 1
+            fi
+          fi
+          draft=$(gh release view "$VERSION_TAG" --json isDraft --jq .isDraft 2>/dev/null) || draft=missing
+          if [[ "$draft" != false ]]; then
+            echo "status=$draft" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        if: steps.publish.outputs.status != ''
+        with:
+          pattern: rsync4all-${{ env.VERSION_TAG }}-*
+          path: packages
+          merge-multiple: true
+      - name: Tag and publish the verified packages
+        if: steps.publish.outputs.status != ''
+        env:
+          RELEASE_STATUS: ${{ steps.publish.outputs.status }}
+        run: |
+          assets=("packages/rsync4all-$VERSION_TAG-windows-x64.zip")
+          for target in x86_64 arm_64 arm_hf riscv_64; do
+            assets+=("packages/rsync4all-$VERSION_TAG-linux-$target.tar.gz")
+          done
+          for asset in "${assets[@]}"; do
+            if [[ ! -s "$asset" ]]; then
+              echo "Missing package: $asset" >&2
+              exit 1
+            fi
+          done
+
+          tag_ref="refs/tags/$VERSION_TAG"
+          if ! git show-ref --verify --quiet "$tag_ref"; then
+            git tag "$VERSION_TAG" HEAD
+            git push origin "$tag_ref"
+          fi
+          if [[ "$RELEASE_STATUS" == missing ]]; then
+            gh release create "$VERSION_TAG" --verify-tag --draft --title "$VERSION_TAG" --generate-notes
+          fi
+          gh release upload "$VERSION_TAG" "${assets[@]}" --clobber
+          gh release edit "$VERSION_TAG" --draft=false

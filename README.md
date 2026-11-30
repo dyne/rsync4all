@@ -45,7 +45,7 @@ cmake --build build
 ./build/src/rsync4all --version
 ```
 
-## CI versions and artifacts
+## CI versions and releases
 
 GitHub Actions builds Windows x64 and all four Dyne musl targets (`x86_64`,
 `arm_64`, `arm_hf`, and `riscv_64`). The Linux jobs verify that their binaries
@@ -54,9 +54,13 @@ artifact with its executable and license.
 
 On `main`, `ietf-tools/semver-action` derives the project version from
 Conventional Commits since the previous `vMAJOR.MINOR.PATCH` tag. CMake embeds
-that version in the binaries. The workflow pushes the new tag after all
-platform builds pass. Local builds report the upstream version by default and
-accept a project version through `-DRSYNC4ALL_VERSION=MAJOR.MINOR.PATCH`.
+that version in the binaries. After all platform builds pass, the workflow
+pushes the new tag and publishes a GitHub Release with the Windows ZIP and
+four Linux tarballs. Pushed version tags also trigger the build and release
+when their commits are in `main` history.
+
+Local builds report the upstream version by default and accept a project
+version through `-DRSYNC4ALL_VERSION=MAJOR.MINOR.PATCH`.
 
 ## Source layout
 
