@@ -68,7 +68,7 @@ def gen_proto(sources, out):
                         (r"^BOOL\(", "BOOL "),
                         (r"^CHAR\(", "char "),
                         (r"^INTEGER\(", "int "),
-                        (r"^STRING\(", "char *"),
+                        (r"^STRING(?:_SHELL)?\(", "char *"),
                     ):
                         new = re.sub(pat, repl, text, count=1)
                         if new != text:
@@ -96,6 +96,7 @@ def gen_proto(sources, out):
 # --------------------------------------------------------------------------
 
 PARM_RE = re.compile(r"^(STRING|CHAR|PATH|INTEGER|ENUM|OCTAL|BOOL|BOOLREV|BOOL3)[ \t]")
+SHELL_HOOKS = {"early_exec", "name_converter", "postxfer_exec", "prexfer_exec"}
 
 
 def gen_daemon_parm(src, out):
@@ -163,6 +164,9 @@ def gen_daemon_parm(src, out):
                 defines += "\t%s %s;\n" % (vtype, name)
                 values += "\t%s, /* %s */\n" % (rest, name)
                 parms += ' {"%s", P_%s%s%s, %s, 0},\n' % (pubname, ptype, psect, name, enum)
+                # Shell hooks quote values expanded from daemon variables.
+                if atype == "STRING" and name in SHELL_HOOKS:
+                    atype = "STRING_SHELL"
                 accessors += "FN_%s_%s(lp_%s, %s)\n" % (sect, atype, name, name)
 
                 if vtype == "char*":

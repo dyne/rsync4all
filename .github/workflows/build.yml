@@ -112,6 +112,9 @@ jobs:
             machine: RISC-V
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - name: Compare generated headers with upstream rsync
+        if: matrix.target == 'x86_64'
+        run: python3 tests/header_parity.py
       - name: Set up the Dyne musl toolchain
         id: musl
         uses: dyne/musl-action@fe1d1871b096824ddb7aa158f68dd63dabdc9586
