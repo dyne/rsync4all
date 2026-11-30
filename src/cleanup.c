@@ -25,13 +25,10 @@
 extern int dry_run;
 extern int am_server;
 extern int am_daemon;
-extern RSYNC_TLS int am_receiver;
 extern int am_sender;
 extern int io_error;
 extern int keep_partial;
-extern RSYNC_TLS int got_xfer_error;
 extern int protocol_version;
-extern RSYNC_TLS int output_needs_newline;
 extern char *partial_dir;
 extern char *logfile_name;
 

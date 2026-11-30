@@ -25,8 +25,6 @@
 
 extern int protocol_version;
 extern int am_server;
-extern RSYNC_TLS int kluge_around_eof;
-extern RSYNC_TLS BOOL shutting_down;
 
 /*
  * The receiver half is a thread, so it shares the generator's heap.  With

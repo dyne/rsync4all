@@ -43,18 +43,14 @@
 #define SELECT_TIMEOUT 60
 
 extern int bwlimit;
-extern RSYNC_TLS size_t bwlimit_writemax;
 extern int io_timeout;
 extern int am_server;
 extern int am_sender;
-extern RSYNC_TLS int am_receiver;
-extern RSYNC_TLS int am_generator;
 extern int local_server;
 extern int local_server_shares_memory;
 extern int msgs2stderr;
 extern int inc_recurse;
 extern int io_error;
-extern RSYNC_TLS int batch_fd;
 extern int eol_nulls;
 extern int flist_eof;
 extern int file_total;
@@ -72,7 +68,6 @@ extern int write_batch;
 extern int preserve_hard_links;
 extern BOOL extra_flist_sending_enabled;
 extern BOOL flush_ok_after_signal;
-extern RSYNC_TLS struct stats stats;
 extern time_t stop_at_utime;
 extern struct file_list *cur_flist;
 #ifdef ICONV_OPTION

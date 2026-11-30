@@ -1334,6 +1334,7 @@ struct name_num_obj {
 #endif
 
 #ifndef __cplusplus
+#include "receiver-state.h"
 #include "proto.h"
 #endif
 

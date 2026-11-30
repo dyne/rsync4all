@@ -25,7 +25,6 @@
 extern int am_sender;
 extern int am_server;
 extern int protocol_version;
-extern RSYNC_TLS int kluge_around_eof;
 extern volatile sig_atomic_t got_sigusr2;
 extern int blocking_io;
 extern int filesfrom_fd;

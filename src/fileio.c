@@ -34,7 +34,6 @@
 #define ALIGNED_LENGTH(len) ((((len) - 1) | (ALIGN_BOUNDARY-1)) + 1)
 
 extern int sparse_files;
-extern RSYNC_TLS struct stats stats;
 
 OFF_T preallocated_len = 0;
 
