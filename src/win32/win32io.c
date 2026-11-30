@@ -445,21 +445,18 @@ static int crtfd_writable(int fd)
 
 /* ------------------------------------------------------------------ poll */
 
-/* io.c polls a handful of fds at a time (three at most), mixing the socket
- * with pipes, so this translates into the select() above rather than calling
- * WSAPoll -- which would see only the socket.  The exception set is left out
- * deliberately: win32_select() drops CRT fds from it, and a broken pipe
- * already surfaces as readable-then-EOF, which is how the select()-based code
- * detected it before poll() arrived. */
+/* win32_select() lets poll() wait on both sockets and pipes. Winsock reports
+ * a failed nonblocking connect in the exception set, not the write set. */
 int win32_poll(struct pollfd *fds, nfds_t nfds, int timeout)
 {
-	fd_set rf, wf;
+	fd_set rf, wf, ef;
 	struct timeval tv, *tvp;
 	nfds_t i;
 	int rc, count = 0;
 
 	FD_ZERO(&rf);
 	FD_ZERO(&wf);
+	FD_ZERO(&ef);
 
 	for (i = 0; i < nfds; i++) {
 		fds[i].revents = 0;
@@ -467,8 +464,11 @@ int win32_poll(struct pollfd *fds, nfds_t nfds, int timeout)
 			continue;
 		if (fds[i].events & (POLLIN | POLLPRI))
 			FD_SET((SOCKET)fds[i].fd, &rf);
-		if (fds[i].events & POLLOUT)
+		if (fds[i].events & POLLOUT) {
 			FD_SET((SOCKET)fds[i].fd, &wf);
+			if (win32_is_sockfd(fds[i].fd))
+				FD_SET((SOCKET)fds[i].fd, &ef);
+		}
 	}
 
 	if (timeout < 0)
@@ -481,7 +481,7 @@ int win32_poll(struct pollfd *fds, nfds_t nfds, int timeout)
 
 	/* With no fds this is poll()-as-sleep, which win32_select() also
 	 * implements for the empty-set case. */
-	rc = win32_select(0, &rf, &wf, NULL, tvp);
+	rc = win32_select(0, &rf, &wf, &ef, tvp);
 	if (rc <= 0)
 		return rc;
 
@@ -492,6 +492,8 @@ int win32_poll(struct pollfd *fds, nfds_t nfds, int timeout)
 			fds[i].revents |= POLLIN;
 		if (FD_ISSET((SOCKET)fds[i].fd, &wf))
 			fds[i].revents |= POLLOUT;
+		if (FD_ISSET((SOCKET)fds[i].fd, &ef))
+			fds[i].revents |= POLLERR;
 		if (fds[i].revents)
 			count++;
 	}
@@ -703,8 +705,7 @@ int win32_select(int nfds, fd_set *rfds, fd_set *wfds, fd_set *efds,
 
 /* --------------------------------------------------------- socket wrappers */
 
-/* Winsock reports failure the same way everywhere, so the wrappers below are
- * all the same shape: hand the call its SOCKET, translate SOCKET_ERROR. */
+/* Translate a Winsock return value and its last error. */
 static int sock_result(int rc)
 {
 	return rc == SOCKET_ERROR ? sock_fail() : 0;
@@ -735,7 +736,14 @@ int win32_bind(int fd, const struct sockaddr *addr, socklen_t addrlen)
 
 int win32_connect(int fd, const struct sockaddr *addr, socklen_t addrlen)
 {
-	return sock_result(connect(win32_sockfd_handle(fd), addr, addrlen));
+	int err;
+
+	if (connect(win32_sockfd_handle(fd), addr, addrlen) == 0)
+		return 0;
+	err = WSAGetLastError();
+	/* WSAEWOULDBLOCK means a nonblocking connect is still in progress. */
+	errno = err == WSAEWOULDBLOCK ? EINPROGRESS : wsa_to_errno(err);
+	return -1;
 }
 
 int win32_listen(int fd, int backlog)
@@ -750,7 +758,17 @@ int win32_setsockopt(int fd, int level, int opt, const void *val, socklen_t len)
 
 int win32_getsockopt(int fd, int level, int opt, void *val, socklen_t *len)
 {
-	return sock_result(getsockopt(win32_sockfd_handle(fd), level, opt, (char *)val, len));
+	if (getsockopt(win32_sockfd_handle(fd), level, opt, (char *)val, len) == SOCKET_ERROR)
+		return sock_fail();
+	if (level == SOL_SOCKET && opt == SO_ERROR && *len == sizeof(int)) {
+		int err;
+		memcpy(&err, val, sizeof err);
+		if (err) {
+			err = wsa_to_errno(err);
+			memcpy(val, &err, sizeof err);
+		}
+	}
+	return 0;
 }
 
 int win32_getpeername(int fd, struct sockaddr *addr, socklen_t *len)

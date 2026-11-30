@@ -1,17 +1,48 @@
 """Exercise the native executable and its local sender/receiver processes."""
 
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
 
 
+def daemon_list_test(run):
+    """Exercise refused and successful nonblocking TCP connects on loopback."""
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.settimeout(8)
+        url = f"rsync://reader@127.0.0.1:{listener.getsockname()[1]}/"
+        args = ("--contimeout=5", "--list-only", url)
+        run(*args, expected=10)
+        listener.listen(1)
+
+        def serve_module_list():
+            connection, _ = listener.accept()
+            with connection, connection.makefile("rb") as stream:
+                connection.settimeout(8)
+                connection.sendall(b"@RSYNCD: 31.0 md5\n")
+                assert stream.readline().startswith(b"@RSYNCD: ")
+                assert stream.readline() == b"\n"
+                connection.sendall(b"loopback-module\n@RSYNCD: EXIT\n")
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            peer = pool.submit(serve_module_list)
+            assert run(*args).split() == [b"loopback-module"]
+            peer.result()
+
+
 def smoke_test(executable, work_dir, version):
     """Check transfers, delta updates, batch replay and same-file protection."""
+    env = os.environ.copy()
+    env.pop("RSYNC_PROXY", None)
+    env.pop("RSYNC_CONNECT_PROG", None)
+
     def run(*args, expected=0):
         result = subprocess.run(
-            [str(executable), *args], cwd=work_dir, capture_output=True, timeout=20
+            [str(executable), *args], cwd=work_dir, env=env, capture_output=True, timeout=20
         )
         if result.returncode != expected:
             raise AssertionError(
@@ -24,6 +55,7 @@ def smoke_test(executable, work_dir, version):
     assert f"rsync4all  version {version}  protocol version".encode() in run("--version")
     assert b"Usage: rsync4all" in run("--help")
     run("--daemon", expected=4)
+    daemon_list_test(run)
 
     source = work_dir / "source with spaces"
     destination = work_dir / "destination"

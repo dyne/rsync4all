@@ -268,6 +268,11 @@ static int connect_polled(int s, const struct sockaddr *addr, socklen_t addrlen)
 {
 	struct pollfd pfd;
 	int save_errno;
+#ifdef _WIN32
+	/* The Windows adapter has no alarm(), so check a monotonic deadline. */
+	ULONGLONG deadline = connect_timeout > 0
+		? GetTickCount64() + (ULONGLONG)connect_timeout * 1000 : 0;
+#endif
 
 	set_nonblocking(s);
 
@@ -282,7 +287,11 @@ static int connect_polled(int s, const struct sockaddr *addr, socklen_t addrlen)
 		int err = 0;
 		socklen_t errlen = sizeof err;
 
-		/* the --contimeout alarm fired: let the caller report it */
+#ifdef _WIN32
+		if (deadline && GetTickCount64() >= deadline)
+			connect_timeout = -1;
+#endif
+		/* Let the caller report an expired --contimeout. */
 		if (connect_timeout < 0) {
 			errno = ETIMEDOUT;
 			goto failed;
