@@ -84,7 +84,7 @@ components:
     backgroundColor: "{colors.raised-navy}"
     textColor: "{colors.warm-white}"
     rounded: "{rounded.frame}"
-    height: "53px"
+    height: "29px"
   transfer-progress:
     backgroundColor: "{colors.raised-navy}"
     textColor: "{colors.warm-white}"
@@ -146,7 +146,7 @@ Inter is embedded in the Windows application in Regular and SemiBold. Sizes here
 
 ## Layout
 
-The connection controls occupy one row above two equal-width panes. A fixed direction rail separates the panes (102 px, reduced to 94 px when the available workspace width falls below 1000 px). The gaps beside the rail are 5 px. The 136 px transfer strip fills the width below the panes with an 8 px gap above it. Status and progress occupy its left half, with speed and the plot on the right.
+The connection controls occupy one row above two equal-width panes. A fixed direction rail separates the panes (102 px, reduced to 94 px when the available workspace width falls below 1000 px). The gaps beside the rail are 5 px. The single-row transfer strip fills the width below the panes with an 8 px gap above it.
 
 Panels use 14 px horizontal and 10 px vertical padding. Controls use 10 px horizontal and 7 px vertical frame padding, with 8 px horizontal and 7 px vertical item spacing. Table cells use 6 px horizontal and 5 px vertical padding. Tables scroll independently under fixed headers. Name stretches while Size, Modified, and Sync status use measured or fixed starting widths that the user can resize.
 
@@ -186,7 +186,7 @@ The Compare files dialog aligns names, full local timestamps, and exact byte siz
 
 ### Transfer strip
 
-The left half puts the operation label next to Stop or Cancel when busy. The filename, status, and progress bar appear below as applicable. The percentage sits beside the bar so it stays readable at every fill level. The fill eases forward on new samples when Windows animations are enabled. The right half pairs the current download rate with the bytes received and a 53 px line plot of the last 60 seconds. The graph updates from download samples and uses a warm-white trace on hover.
+The status, progress, percentage, current download rate, and plot share a single row. The strip reserves space for the progress bar while idle, so it keeps the same height during a transfer. Long status text truncates with a tooltip. The fill eases forward on new samples when Windows animations are enabled. The plot shows the last 60 seconds, with downloaded bytes in its tooltip. Stop or Cancel appears near the bottom of the direction rail while work is in progress.
 
 ### Modal prompts
 
