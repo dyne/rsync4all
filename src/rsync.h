@@ -1567,7 +1567,7 @@ size_t strlcat(char *d, const char *s, size_t bufsize);
 #define FD_ZERO(fdsetp) memset(fdsetp, 0, sizeof (fd_set))
 #endif
 
-extern short info_levels[], debug_levels[];
+extern short debug_levels[];
 
 #define INFO_GTE(flag, lvl) (info_levels[INFO_##flag] >= (lvl))
 #define INFO_EQ(flag, lvl) (info_levels[INFO_##flag] == (lvl))

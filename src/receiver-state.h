@@ -34,6 +34,8 @@ extern RSYNC_TLS int got_xfer_error;
 extern RSYNC_TLS int output_needs_newline;
 extern RSYNC_TLS int send_msgs_to_gen;
 extern RSYNC_TLS struct stats stats;
+/* The generator temporarily suppresses reporting while the receiver runs. */
+extern RSYNC_TLS short info_levels[];
 
 /* main.c */
 extern RSYNC_TLS int am_generator, am_receiver;
