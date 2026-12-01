@@ -157,9 +157,8 @@ jobs:
             -DFORCE_STATIC=ON -DCCACHE="$use_ccache" -DRSYNC4ALL_BUILD_GUI=ON \
             -DRSYNC4ALL_VERSION="$PROJECT_VERSION"
           cmake --build build --parallel
-          cmake --install build --prefix out-cli --component cli
-          cmake --install build --prefix out-gui
-          for binary in out-cli/bin/rsync4all out-gui/bin/rsync4all-gui; do
+          cmake --install build --prefix out
+          for binary in out/bin/rsync4all out/bin/rsync4all-gui; do
             readelf -hW -lW -dW "$binary" > build/elf.txt
             machine=$(awk '/Machine:/{sub(/.*Machine:[[:space:]]*/, ""); print}' build/elf.txt)
             if [[ "$machine" != "$ELF_MACHINE" ]] || grep -Eq 'INTERP|\(NEEDED\)' build/elf.txt; then
@@ -175,27 +174,22 @@ jobs:
         env:
           PROJECT_VERSION: ${{ needs.version.outputs.version }}
         run: |
-          python3 tests/unix_smoke.py out-gui/bin/rsync4all "$PROJECT_VERSION"
-          out-gui/bin/rsync4all-gui --video-drivers > build/video-drivers.txt
+          python3 tests/unix_smoke.py out/bin/rsync4all "$PROJECT_VERSION"
+          out/bin/rsync4all-gui --video-drivers > build/video-drivers.txt
           grep -Fx x11 build/video-drivers.txt
           grep -Fx fbdev build/video-drivers.txt
-          SDL_VIDEO_DRIVER=x11 xvfb-run -a out-gui/bin/rsync4all-gui --smoke-test
+          SDL_VIDEO_DRIVER=x11 xvfb-run -a out/bin/rsync4all-gui --smoke-test
       - name: Package CLI and GUI
         env:
           TARGET_ARCH: ${{ matrix.target }}
         run: |
-          tar -czf "rsync4all-$BUILD_LABEL-linux-$TARGET_ARCH.tar.gz" -C out-cli .
-          tar -czf "rsync4all-$BUILD_LABEL-linux-$TARGET_ARCH-gui.tar.gz" -C out-gui .
+          archive="rsync4all-$BUILD_LABEL-linux-$TARGET_ARCH.tar.gz"
+          tar -czf "$archive" -C out .
+          tar -tzf "$archive" ./bin/rsync4all ./bin/rsync4all-gui
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}
           path: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}.tar.gz
-          if-no-files-found: error
-          overwrite: true
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}-gui
-          path: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}-gui.tar.gz
           if-no-files-found: error
           overwrite: true
 
@@ -290,7 +284,6 @@ jobs:
           assets=("packages/rsync4all-$VERSION_TAG-windows-x64.zip")
           for target in x86_64 arm_64 arm_hf riscv_64; do
             assets+=("packages/rsync4all-$VERSION_TAG-linux-$target.tar.gz")
-            assets+=("packages/rsync4all-$VERSION_TAG-linux-$target-gui.tar.gz")
           done
           for target in arm64 x86_64; do
             assets+=("packages/rsync4all-$VERSION_TAG-macos-$target.tar.gz")
