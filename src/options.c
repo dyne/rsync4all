@@ -262,7 +262,8 @@ static const char *const info_verbosity[1+MAX_VERBOSITY] = {
 
 #define MAX_OUT_LEVEL 4 /* The largest N allowed for any flagN word. */
 
-short info_levels[COUNT_INFO], debug_levels[COUNT_DEBUG];
+RSYNC_TLS short info_levels[COUNT_INFO];
+short debug_levels[COUNT_DEBUG];
 
 #define DEFAULT_PRIORITY 0 	/* Default/implied/--verbose set values. */
 #define HELP_PRIORITY 1		/* The help output uses this level. */
