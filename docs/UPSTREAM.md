@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 by Dyne.org
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
 # Backporting upstream rsync
 
 The source baseline is [`v3.5.2`](https://github.com/RsyncProject/rsync/tree/v3.5.2)

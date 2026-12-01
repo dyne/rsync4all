@@ -1,4 +1,7 @@
 ---
+# Copyright (C) 2026 by Dyne.org
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: rsync4all
 description: A desktop workspace for comparing and transferring files.
 colors:

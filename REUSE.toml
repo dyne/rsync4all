@@ -1,0 +1,260 @@
+# SPDX-FileCopyrightText: 2026 Dyne.org
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+version = 1
+
+SPDX-PackageName = "rsync4all"
+SPDX-PackageSupplier = "Organization: Dyne.org"
+SPDX-PackageDownloadLocation = "https://github.com/dyne/rsync4all"
+
+# Rsync 3.5.2 imports. Inline copyright notices take precedence.
+[[annotations]]
+path = [
+    "docs/upstream/NEWS.md",
+    "docs/upstream/SECURITY.md",
+    "docs/upstream/rsync.1.md",
+    "docs/upstream/rsyncd.conf.5.md",
+    "src/access.c",
+    "src/acls.c",
+    "src/authenticate.c",
+    "src/backup.c",
+    "src/batch.c",
+    "src/byteorder.h",
+    "src/case_N.h",
+    "src/checksum.c",
+    "src/chmod.c",
+    "src/cleanup.c",
+    "src/clientname.c",
+    "src/clientserver.c",
+    "src/compat.c",
+    "src/connection.c",
+    "src/delete.c",
+    "src/errcode.h",
+    "src/exclude.c",
+    "src/fileio.c",
+    "src/flist.c",
+    "src/generator.c",
+    "src/hashtable.c",
+    "src/hlink.c",
+    "src/ifuncs.h",
+    "src/inums.h",
+    "src/io.c",
+    "src/io.h",
+    "src/itypes.h",
+    "src/latest-year.h",
+    "src/lib/acl.c",
+    "src/lib/acl.h",
+    "src/lib/compat.c",
+    "src/lib/getpass.c",
+    "src/lib/md-defines.h",
+    "src/lib/md5.c",
+    "src/lib/mdfour.c",
+    "src/lib/mdigest.h",
+    "src/lib/permstring.c",
+    "src/lib/sysacls.c",
+    "src/lib/sysacls.h",
+    "src/lib/sysxattrs.c",
+    "src/loadparm.c",
+    "src/log.c",
+    "src/main.c",
+    "src/match.c",
+    "src/options.c",
+    "src/pipe.c",
+    "src/progress.c",
+    "src/receiver.c",
+    "src/rounding.c",
+    "src/rsync.c",
+    "src/rsync.h",
+    "src/sender.c",
+    "src/socket.c",
+    "src/syscall.c",
+    "src/token.c",
+    "src/uidlist.c",
+    "src/usage.c",
+    "src/util1.c",
+    "src/util2.c",
+    "src/version.h",
+    "src/xattrs.c",
+    "tests/fixtures/upstream-generators/daemon-parm.awk",
+    "tests/fixtures/upstream-generators/define-from-md.awk",
+    "tests/fixtures/upstream-generators/help-from-md.awk",
+    "tests/fixtures/upstream-generators/mkproto.awk",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Rsync Project contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Rsync imports with authors identified in the source or upstream history.
+[[annotations]]
+path = [
+    "docs/upstream/csprotocol.txt",
+    "src/lib/permstring.h",
+    "src/popt/README.rsync",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Martin Pool"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "src/zlib/README.rsync"
+precedence = "closest"
+SPDX-FileCopyrightText = "Andrew Tridgell"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "src/daemon-parm.txt",
+    "src/lib/sysxattrs.h",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Wayne Davison"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "src/lib/pool_alloc.3",
+    "src/lib/pool_alloc.c",
+    "src/lib/pool_alloc.h",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "J.W. Schultz"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "src/lib/wildmatch.c",
+    "src/lib/wildmatch.h",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Rich Salz","Wayne Davison"]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "src/niceness.c"
+precedence = "closest"
+SPDX-FileCopyrightText = "Zen Dodd"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "src/params.c"
+precedence = "closest"
+SPDX-FileCopyrightText = ["Karl Auer","Christopher Hertel","Rsync Project contributors"]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Imported rsync-windows port files retain their original attribution.
+[[annotations]]
+path = [
+    "cmake/config-windows.h",
+    "cmake/gen-headers.py",
+    "src/win32/include/arpa/inet.h",
+    "src/win32/include/dirent.h",
+    "src/win32/include/grp.h",
+    "src/win32/include/netinet/in.h",
+    "src/win32/include/netinet/tcp.h",
+    "src/win32/include/poll.h",
+    "src/win32/include/pwd.h",
+    "src/win32/include/sys/ioctl.h",
+    "src/win32/include/syslog.h",
+    "src/win32/include/unistd.h",
+    "src/win32/rsync.manifest",
+    "src/win32/rsync.rc",
+    "src/win32/win32args.c",
+    "src/win32/win32compat.c",
+    "src/win32/win32compat.h",
+    "src/win32/win32dir.c",
+    "src/win32/win32fork.c",
+    "src/win32/win32io.c",
+    "src/win32/win32pipe.c",
+    "src/win32/win32proc.c",
+    "src/win32/win32undef.h",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Max Vilimpoc"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Bundled zlib 1.2.8. The notice in src/zlib/zlib.h applies to this library.
+[[annotations]]
+path = [
+    "src/zlib/ChangeLog",
+    "src/zlib/README",
+    "src/zlib/adler32.c",
+    "src/zlib/compress.c",
+    "src/zlib/crc32.c",
+    "src/zlib/crc32.h",
+    "src/zlib/deflate.c",
+    "src/zlib/deflate.h",
+    "src/zlib/gzguts.h",
+    "src/zlib/inffast.c",
+    "src/zlib/inffast.h",
+    "src/zlib/inffixed.h",
+    "src/zlib/inflate.c",
+    "src/zlib/inflate.h",
+    "src/zlib/inftrees.c",
+    "src/zlib/inftrees.h",
+    "src/zlib/trees.c",
+    "src/zlib/trees.h",
+    "src/zlib/zconf.h",
+    "src/zlib/zlib.h",
+    "src/zlib/zutil.c",
+    "src/zlib/zutil.h",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Jean-loup Gailly","Mark Adler"]
+SPDX-License-Identifier = "Zlib"
+
+# Bundled popt. See src/popt/COPYING for the text used by this copy.
+[[annotations]]
+path = [
+    "src/popt/CHANGES",
+    "src/popt/README",
+    "src/popt/popt.c",
+    "src/popt/popt.h",
+    "src/popt/poptconfig.c",
+    "src/popt/popthelp.c",
+    "src/popt/poptint.c",
+    "src/popt/poptint.h",
+    "src/popt/poptparse.c",
+    "src/popt/system.h",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "1998 Red Hat Software"
+SPDX-License-Identifier = "X11"
+
+# PostgreSQL's getaddrinfo compatibility code.
+[[annotations]]
+path = [
+    "src/lib/addrinfo.h",
+    "src/lib/getaddrinfo.c",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["1996-2005 The PostgreSQL Global Development Group","1994 The Regents of the University of California"]
+SPDX-License-Identifier = "PostgreSQL"
+
+[[annotations]]
+path = [
+    "src/lib/inet_ntop.c",
+    "src/lib/inet_pton.c",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "1996-2001 Internet Software Consortium"
+SPDX-License-Identifier = "ISC"
+
+[[annotations]]
+path = "src/lib/snprintf.c"
+precedence = "closest"
+SPDX-FileCopyrightText = "1995 Patrick Powell"
+SPDX-License-Identifier = "snprintf"
+
+# Bob Jenkins placed lookup3 in the public domain.
+[[annotations]]
+path = "src/popt/lookup3.c"
+precedence = "closest"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "LicenseRef-Bob-Jenkins-Public-Domain"
+
+# Marc Bevand placed the assembler implementation in the public domain.
+[[annotations]]
+path = "src/lib/md5-asm-x86_64.S"
+precedence = "closest"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "LicenseRef-Marc-Bevand-Public-Domain"

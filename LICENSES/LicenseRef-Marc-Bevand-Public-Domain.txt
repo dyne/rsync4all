@@ -1,0 +1,6 @@
+Author: Marc Bevand, 2004
+
+This code was placed in the public domain by the author. The original
+publication can be found at:
+
+https://www.zorinaq.com/papers/md5-amd64.html
