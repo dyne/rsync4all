@@ -189,21 +189,16 @@ std::vector<Entry> list_local(const fs::path& directory)
     std::vector<Entry> entries;
     for (const auto& item : fs::directory_iterator(directory)) {
         Entry entry{utf8(item.path().filename().native()), Kind::other};
-        const DWORD attributes = GetFileAttributesW(item.path().c_str());
-        if (attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
-            std::error_code error;
-            const auto time = item.last_write_time(error);
-            if (!error) {
-                entry.modified = std::chrono::floor<std::chrono::seconds>(
-                    std::chrono::clock_cast<std::chrono::system_clock>(time));
-                if (attributes & FILE_ATTRIBUTE_DIRECTORY) {
-                    entry.kind = Kind::directory;
-                } else {
-                    entry.size = item.file_size(error);
-                    if (!error)
-                        entry.kind = Kind::file;
-                }
-            }
+        WIN32_FILE_ATTRIBUTE_DATA data{};
+        if (GetFileAttributesExW(item.path().c_str(), GetFileExInfoStandard, &data)
+            && !(data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+            const auto date = (std::uint64_t{data.ftLastWriteTime.dwHighDateTime} << 32)
+                | data.ftLastWriteTime.dwLowDateTime;
+            // FILETIME counts 100 ns ticks from the start of 1601 UTC.
+            entry.modified = std::chrono::sys_seconds(std::chrono::seconds(
+                static_cast<std::int64_t>(date / 10'000'000) - 11'644'473'600));
+            entry.kind = data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ? Kind::directory : Kind::file;
+            entry.size = (std::uint64_t{data.nFileSizeHigh} << 32) | data.nFileSizeLow;
         }
         entries.push_back(std::move(entry));
     }

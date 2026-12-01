@@ -24,6 +24,7 @@ Windows x64 is the first release target for the native desktop app. The existing
 - Prompt for a password when the SSH connection or rsync daemon requests one.
 - Browse the local filesystem in the left pane and the remote host in the right pane. For native rsync connections, list the modules the daemon advertises.
 - Show each file's size and last-modified date, with a clear visual indication of whether local and remote copies match or need syncing.
+- Compare two files side by side by exact name, modification time, and byte size.
 - Use arrows between the panes to download from right to left and upload from left to right. Uploads require write access at the destination.
 - Resume interrupted downloads and uploads when the destination retains partial data and allows the transfer to continue.
 - Use rsync's delta transfer for eligible updates so that existing destination data can be reused and only the differences need to be sent.
