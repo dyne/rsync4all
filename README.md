@@ -52,7 +52,12 @@ are entered for the current operation.
 
 Double-click a directory or module to open it. Select a regular file and use the
 arrow between the panes to transfer it. **Matches** means the name, byte size
-and modification time agree. Select an interrupted file again to resume from
+and modification time agree. **Compare** shows the selected files' names,
+exact modification times, and byte sizes side by side. You can also select
+one file when the other pane has an exact-name counterpart. Hover over a
+relative modification time to see the full timestamp.
+
+Select an interrupted file again to resume from
 the partial data retained by rsync. The download graph shows bytes read from
 the peer over the last minute. Uploads require write access on the remote host.
 

@@ -289,7 +289,7 @@
       "refersTo": "button-tonal",
       "description": "A compact routine action for connecting, refreshing, or stopping an operation.",
       "html": "<button class=\"ds-tonal\" type=\"button\">Refresh</button>",
-      "css": ".ds-tonal{box-sizing:border-box;padding:4px 7px;min-height:25px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}"
+      "css": ".ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}"
     },
     {
       "name": "Direction Button",
@@ -297,7 +297,7 @@
       "refersTo": "button-direction",
       "description": "An enabled arrow points toward the destination with the action label below.",
       "html": "<div class=\"ds-direction\"><button class=\"ds-arrow\" type=\"button\" aria-label=\"Download\" title=\"Download the selected remote file to the local folder.\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 15 15\" aria-hidden=\"true\"><path d=\"M3.5 7.5 12.5 2.5v10Z\" fill=\"currentColor\"/></svg></button><span>Download</span></div>",
-      "css": ".ds-direction{display:grid;justify-items:center;gap:7px;background:#071833;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-arrow{box-sizing:border-box;width:35px;height:35px;display:grid;place-items:center;border:1px solid #2a476c;border-radius:8px;background:#4f97e9;color:#030b20}.ds-arrow:hover{background:#78b8f4}.ds-arrow:active{background:#3791db}.ds-arrow:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-arrow:disabled{background:#182841;color:#fffefa;opacity:.55}"
+      "css": ".ds-direction{display:grid;justify-items:center;gap:7px;background:#071833;color:#fffefa;font:600 15px/15px Inter,sans-serif}.ds-arrow{box-sizing:border-box;width:35px;height:35px;display:grid;place-items:center;border:1px solid #2a476c;border-radius:8px;background:#4f97e9;color:#030b20}.ds-arrow:hover{background:#78b8f4}.ds-arrow:active{background:#3791db}.ds-arrow:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-arrow:disabled{background:#182841;color:#fffefa;opacity:.55}"
     },
     {
       "name": "Address Field",
@@ -305,21 +305,21 @@
       "refersTo": "address-field",
       "description": "A navy field for entering the host or a full local folder path.",
       "html": "<input class=\"ds-address\" type=\"text\" aria-label=\"Host\" placeholder=\"ssh://user@host or rsync://user@host/\">",
-      "css": ".ds-address{box-sizing:border-box;min-width:0;padding:4px 7px;min-height:25px;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#fffefa;caret-color:#4f97e9;font:400 15px/15px Inter,sans-serif}.ds-address::placeholder{color:#b0d3f1}.ds-address:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-address:disabled{opacity:.55}"
+      "css": ".ds-address{box-sizing:border-box;min-width:0;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#fffefa;caret-color:#4f97e9;font:400 15px/15px Inter,sans-serif}.ds-address::placeholder{color:#b0d3f1}.ds-address:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-address:disabled{opacity:.55}"
     },
     {
       "name": "Folder Navigation",
       "kind": "nav",
       "description": "Up and Refresh sit beside the current folder path.",
       "html": "<nav class=\"ds-folder-tools\" aria-label=\"Local folder\"><button class=\"ds-tonal\" type=\"button\">Up</button><button class=\"ds-tonal\" type=\"button\">Refresh</button><input class=\"ds-address\" type=\"text\" aria-label=\"Local path\" value=\"C:\\Projects\"></nav>",
-      "css": ".ds-folder-tools{display:flex;gap:8px;background:#071833}.ds-folder-tools .ds-address{flex:1}.ds-tonal{box-sizing:border-box;padding:4px 7px;min-height:25px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}.ds-address{box-sizing:border-box;min-width:0;padding:4px 7px;min-height:25px;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#fffefa;caret-color:#4f97e9;font:400 15px/15px Inter,sans-serif}.ds-address::placeholder{color:#b0d3f1}.ds-address:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-address:disabled{opacity:.55}"
+      "css": ".ds-folder-tools{display:flex;gap:8px;background:#071833}.ds-folder-tools .ds-address{flex:1}.ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}.ds-address{box-sizing:border-box;min-width:0;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#fffefa;caret-color:#4f97e9;font:400 15px/15px Inter,sans-serif}.ds-address::placeholder{color:#b0d3f1}.ds-address:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-address:disabled{opacity:.55}"
     },
     {
       "name": "File Pane and Selected Row",
       "kind": "card",
       "refersTo": "workspace-panel",
       "description": "A framed workspace pane holds a flat table with full-width selection and a text status.",
-      "html": "<section class=\"ds-file-pane\"><h3>Remote files</h3><table class=\"ds-files\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\">Size</th><th scope=\"col\">Modified</th><th scope=\"col\">Sync status</th></tr></thead><tbody><tr class=\"ds-selected-file\" tabindex=\"0\"><td><svg width=\"15\" height=\"15\" viewBox=\"0 0 15 15\" aria-hidden=\"true\"><path d=\"M2 14.5V.5h7l4 4v10ZM9 .5v4h4\" fill=\"none\" stroke=\"currentColor\"/></svg>archive.zip</td><td>12.0 MiB</td><td>2026-12-01 08:49</td><td class=\"ds-difference\">Different</td></tr></tbody></table></section>",
+      "html": "<section class=\"ds-file-pane\"><h3>Remote files</h3><table class=\"ds-files\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\">Size</th><th scope=\"col\">Modified</th><th scope=\"col\">Sync status</th></tr></thead><tbody><tr class=\"ds-selected-file\" tabindex=\"0\"><td><svg width=\"15\" height=\"15\" viewBox=\"0 0 15 15\" aria-hidden=\"true\"><path d=\"M2 14.5V.5h7l4 4v10ZM9 .5v4h4\" fill=\"none\" stroke=\"currentColor\"/></svg>archive.zip</td><td>12.0 MiB</td><td>5m ago</td><td class=\"ds-difference\">Different</td></tr></tbody></table></section>",
       "css": ".ds-file-pane{padding:10px 14px;border:1px solid #2a476c;border-radius:8px;background:#071833;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-file-pane h3{margin:0 0 7px;font:600 19px/19px Inter,sans-serif}.ds-files{width:100%;border-collapse:collapse}.ds-files th,.ds-files td{padding:5px 6px;text-align:left;border-bottom:1px solid #162945}.ds-files th{font-weight:400;background:#082952}.ds-selected-file{background:#132c50}.ds-selected-file:hover{background:#153157}.ds-selected-file:focus-visible{outline:2px solid #4f97e9;outline-offset:-2px}.ds-files svg{margin-right:6px;vertical-align:middle;color:#b0d3f1}.ds-difference{color:#c1b8ff}"
     },
     {
@@ -335,8 +335,8 @@
       "kind": "custom",
       "refersTo": "transfer-progress",
       "description": "A gold active progress fill puts the percentage next to the current position.",
-      "html": "<div class=\"ds-progress\" role=\"progressbar\" aria-label=\"Transfer\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"39\"><span class=\"ds-progress-fill\"></span><span>39%</span></div>",
-      "css": ".ds-progress{display:flex;align-items:center;box-sizing:border-box;height:25px;overflow:hidden;gap:8px;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-progress-fill{width:39%;height:100%;background:#ffb604}"
+      "html": "<div class=\"ds-progress\" role=\"progressbar\" aria-label=\"Transfer\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"39\"><span class=\"ds-progress-track\"><span class=\"ds-progress-fill\"></span></span><span>39%</span></div>",
+      "css": ".ds-progress{display:flex;align-items:center;box-sizing:border-box;height:29px;gap:8px;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-progress-track{flex:1;box-sizing:border-box;height:100%;overflow:hidden;border:1px solid #2a476c;border-radius:8px;background:#11294a}.ds-progress-fill{display:block;width:39%;height:100%;background:#ffb604}"
     },
     {
       "name": "Replacement Prompt",
@@ -344,7 +344,7 @@
       "refersTo": "modal",
       "description": "A navy modal groups the destination warning with its two labeled actions.",
       "html": "<section class=\"ds-prompt\" aria-label=\"Replace destination file?\"><header>Replace destination file?</header><div class=\"ds-prompt-body\"><p>archive.zip</p><p>The destination copy is as new as the selected file or newer.</p><div class=\"ds-prompt-actions\"><button class=\"ds-tonal\" type=\"button\">Replace file</button><button class=\"ds-tonal\" type=\"button\">Cancel</button></div></div></section>",
-      "css": ".ds-prompt{overflow:hidden;border:1px solid #2a476c;border-radius:12px;background:#071833;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-prompt header{padding:5px 8px;background:#11294a}.ds-prompt-body{padding:10px 14px}.ds-prompt-body p{margin:0 0 7px}.ds-prompt-actions{display:flex;gap:8px}.ds-tonal{box-sizing:border-box;padding:4px 7px;min-height:25px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}"
+      "css": ".ds-prompt{overflow:hidden;border:1px solid #2a476c;border-radius:12px;background:#071833;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-prompt header{padding:5px 8px;background:#11294a}.ds-prompt-body{padding:10px 14px}.ds-prompt-body p{margin:0 0 7px}.ds-prompt-actions{display:flex;gap:8px}.ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}"
     }
   ],
   "narrative": {

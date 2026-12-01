@@ -40,6 +40,14 @@ const ImVec4 line = color(0x2a476c), raised = color(0x11294a);
 float dpi_scale = 1.f;
 ImFont* heading_font = nullptr;
 
+bool button(const char* label, ImVec2 size = {})
+{
+    ImGui::PushFont(heading_font, 15 * dpi_scale);
+    const bool pressed = imkit::Button(label, size);
+    ImGui::PopFont();
+    return pressed;
+}
+
 std::string display_text(std::string_view value)
 {
     std::string text(value);
@@ -50,7 +58,7 @@ std::string display_text(std::string_view value)
     return text;
 }
 
-std::string size_text(double bytes)
+std::string size_text(double bytes, bool compact = false)
 {
     constexpr const char* units[] = {"B", "KiB", "MiB", "GiB", "TiB", "PiB"};
     std::size_t unit = 0;
@@ -59,8 +67,19 @@ std::string size_text(double bytes)
         ++unit;
     }
     char text[40];
-    std::snprintf(text, sizeof text, unit == 0 ? "%.0f %s" : "%.1f %s", bytes, units[unit]);
+    std::snprintf(text, sizeof text, unit == 0 || (compact && bytes >= 10) ? "%.0f %s" : "%.1f %s",
+        bytes, units[unit]);
     return text;
+}
+
+std::string exact_size(std::uint64_t bytes)
+{
+    auto size = std::to_string(bytes);
+    for (auto position = size.size(); position > 3;) {
+        position -= 3;
+        size.insert(position, 1, ',');
+    }
+    return size + (bytes == 1 ? " byte" : " bytes");
 }
 
 std::string date_text(std::chrono::sys_seconds time)
@@ -70,8 +89,51 @@ std::string date_text(std::chrono::sys_seconds time)
     if (localtime_s(&local, &seconds))
         return "Unavailable";
     char text[24];
-    std::strftime(text, sizeof text, "%Y-%m-%d %H:%M", &local);
+    std::strftime(text, sizeof text, "%Y-%m-%d %H:%M:%S", &local);
     return text;
+}
+
+std::string age_text(std::chrono::sys_seconds time, std::chrono::sys_seconds now)
+{
+    const auto timestamp = time.time_since_epoch().count();
+    if (timestamp < -62'135'596'800 || timestamp > 253'402'300'799)
+        return "—"; // Outside the calendar years 1 through 9999.
+    auto elapsed = (now - time).count();
+    const bool future = elapsed < 0;
+    if (future)
+        elapsed = -elapsed;
+    if (elapsed == 0)
+        return "now";
+    constexpr std::pair<std::int64_t, char> units[] = {
+        {365 * 86400, 'y'}, {86400, 'd'}, {3600, 'h'}, {60, 'm'}, {1, 's'}};
+    for (const auto& [seconds, unit] : units) {
+        if (elapsed >= seconds) {
+            const auto age = std::to_string(elapsed / seconds) + unit;
+            return future ? "in " + age : age + " ago";
+        }
+    }
+    return "now";
+}
+
+/// Quote literal filenames and make control bytes visible in the comparison.
+std::string comparison_name(std::string_view filename)
+{
+    const bool unicode = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, filename.data(),
+        static_cast<int>(filename.size()), nullptr, 0) != 0;
+    const char digits[] = "0123456789abcdef";
+    std::string name = "\"";
+    for (const unsigned char byte : filename) {
+        if (byte < 32 || byte == 127 || (!unicode && byte >= 128)) {
+            name += "\\x";
+            name += digits[byte >> 4];
+            name += digits[byte & 15];
+        } else {
+            if (byte == '"' || byte == '\\')
+                name += '\\';
+            name += static_cast<char>(byte);
+        }
+    }
+    return name + '"';
 }
 
 enum class Comparison { none, same, differs, here, conflict };
@@ -161,6 +223,7 @@ public:
     {
         poll();
         const auto state = operation_.state();
+        now_ = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
         const auto* viewport = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(viewport->WorkPos);
         ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -170,6 +233,7 @@ public:
         connection_bar(state.running);
         draw_workspace(state);
         draw_prompt(state.prompt);
+        draw_comparison();
         draw_confirmation();
         draw_details();
         ImGui::End();
@@ -197,6 +261,10 @@ private:
             last_bytes_ = 0;
             last_sample_ = Clock::now();
             last_percent_ = 0;
+            visible_progress_ = 0;
+            BOOL animate = FALSE;
+            SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0);
+            animate_progress_ = animate != FALSE;
             last_action_ = request.action;
             transfer_title_ = request.file;
         }
@@ -311,19 +379,21 @@ private:
         ImGui::TextColored(soft, "Host");
         ImGui::SameLine();
         const auto& style = ImGui::GetStyle();
-        const float action_width = 84 * dpi_scale + style.ItemSpacing.x
+        ImGui::PushFont(heading_font, 15 * dpi_scale);
+        const float action_width = 92 * dpi_scale + style.ItemSpacing.x
             + (remote_ ? ImGui::CalcTextSize("Disconnect").x + 2 * style.FramePadding.x
                 + style.ItemSpacing.x : 0);
+        ImGui::PopFont();
         ImGui::SetNextItemWidth((std::max)(150.f, ImGui::GetContentRegionAvail().x - action_width));
         ImGui::BeginDisabled(busy);
         const bool enter = ImGui::InputTextWithHint("##host",
             "ssh://user@host  or  rsync://user@host/", &address_, ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
-        if (imkit::Button("Connect", {84 * dpi_scale, 0}) || enter)
+        if (button("Connect", {92 * dpi_scale, 0}) || enter)
             connect();
         if (remote_) {
             ImGui::SameLine();
-            if (imkit::Button("Disconnect")) {
+            if (button("Disconnect")) {
                 remote_.reset();
                 remote_dir_.clear();
                 remote_pane_.replace({}, true);
@@ -341,7 +411,7 @@ private:
         if (area.x < 10 || area.y < 10)
             return;
         const auto grow = CLAY_SIZING_GROW(0);
-        const float rail = (area.x < 1000 * dpi_scale ? 83.f : 98.f) * dpi_scale;
+        const float rail = (area.x < 1000 * dpi_scale ? 94.f : 102.f) * dpi_scale;
         Clay_SetLayoutDimensions({area.x, area.y});
         Clay_BeginLayout();
         CLAY({.id = CLAY_ID("Workspace"), .layout = {.sizing = {grow, grow},
@@ -352,7 +422,7 @@ private:
                 CLAY({.id = CLAY_ID("Direction"), .layout = {.sizing = {CLAY_SIZING_FIXED(rail), grow}}}) {}
                 CLAY({.id = CLAY_ID("Remote"), .layout = {.sizing = {grow, grow}}}) {}
             }
-            CLAY({.id = CLAY_ID("Transfer"), .layout = {.sizing = {grow, CLAY_SIZING_FIXED(128 * dpi_scale)}}}) {}
+            CLAY({.id = CLAY_ID("Transfer"), .layout = {.sizing = {grow, CLAY_SIZING_FIXED(136 * dpi_scale)}}}) {}
         }
         (void)Clay_EndLayout();
         region("Local files", Clay_GetElementData(CLAY_ID("Local")), origin, true,
@@ -388,7 +458,7 @@ private:
         auto& pane = remote ? remote_pane_ : local_;
         ImGui::BeginDisabled(busy || (remote ? !remote_ || remote_dir_ == "/" || remote_dir_ == "." || modules()
                                               : local_dir_.parent_path() == local_dir_));
-        if (imkit::Button("Up")) {
+        if (button("Up")) {
             if (remote)
                 begin_browse(*remote_, parent_remote(remote_dir_));
             else
@@ -397,7 +467,7 @@ private:
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(busy || (remote && !remote_));
-        if (imkit::Button("Refresh")) {
+        if (button("Refresh")) {
             if (remote)
                 begin_browse(*remote_, remote_dir_);
             else
@@ -439,8 +509,10 @@ private:
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableSetupColumn(is_module_list ? "Module" : "Name", ImGuiTableColumnFlags_WidthStretch, 1);
         if (!is_module_list) {
-            ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, (compact ? 44 : 77) * dpi_scale);
-            ImGui::TableSetupColumn("Modified", ImGuiTableColumnFlags_WidthFixed, (compact ? 85 : 140) * dpi_scale);
+            const float size_width = ImGui::CalcTextSize(compact ? "1024 MiB" : "1023.9 MiB").x + 4 * dpi_scale;
+            const float age_width = ImGui::CalcTextSize("9999y ago").x + 4 * dpi_scale;
+            ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, size_width);
+            ImGui::TableSetupColumn("Modified", ImGuiTableColumnFlags_WidthFixed, age_width);
             ImGui::TableSetupColumn(compact ? "Sync" : "Sync status",
                 ImGuiTableColumnFlags_WidthFixed, (compact ? 66 : 84) * dpi_scale);
         }
@@ -505,12 +577,19 @@ private:
                 }
                 if (!is_module_list) {
                     ImGui::TableNextColumn();
-                    if (entry.kind == Kind::file)
-                        ImGui::TextUnformatted(size_text(static_cast<double>(entry.size)).c_str());
+                    if (entry.kind == Kind::file) {
+                        const auto size = size_text(static_cast<double>(entry.size), compact);
+                        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (std::max)(0.f,
+                            ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(size.c_str()).x));
+                        ImGui::TextUnformatted(size.c_str());
+                        ImGui::SetItemTooltip("%s", exact_size(entry.size).c_str());
+                    } else {
+                        ImGui::TextColored(soft, "%s", entry.kind == Kind::directory ? "Folder" : "—");
+                    }
                     ImGui::TableNextColumn();
                     if (entry.kind == Kind::file || entry.kind == Kind::directory) {
-                        const auto date = date_text(entry.modified);
-                        ImGui::TextUnformatted(compact ? date.substr(0, 10).c_str() : date.c_str());
+                        ImGui::TextUnformatted(age_text(entry.modified, now_).c_str());
+                        ImGui::SetItemTooltip("%s", date_text(entry.modified).c_str());
                     }
                     ImGui::TableNextColumn();
                     comparison_label(compare(entry, other, comparable));
@@ -547,8 +626,10 @@ private:
             ImGui::PopStyleColor(4);
         if (available)
             ImGui::SetItemTooltip("%s", description);
+        ImGui::PushFont(heading_font, 15 * dpi_scale);
         ImGui::SetCursorPosX((ImGui::GetWindowWidth() - ImGui::CalcTextSize(label).x) / 2);
         ImGui::TextUnformatted(label);
+        ImGui::PopFont();
         ImGui::EndDisabled();
         ImGui::PopID();
         return pressed;
@@ -566,14 +647,88 @@ private:
             return match != Comparison::conflict && match != Comparison::same;
         };
         const auto height = ImGui::GetContentRegionAvail().y;
-        ImGui::SetCursorPosY((std::max)(0.f, height / 2 - 57 * dpi_scale));
+        const float rail_height = 2 * (35 * dpi_scale + ImGui::GetTextLineHeight())
+            + ImGui::GetFrameHeight() + 4 * ImGui::GetStyle().ItemSpacing.y;
+        ImGui::SetCursorPosY((std::max)(0.f, (height - rail_height) / 2));
         if (arrow("Download", "Download the selected remote file to the local folder.",
                 ImGuiDir_Left, enabled && eligible(right, local_)))
             transfer(Action::download, *right);
-        ImGui::Dummy({0, 9 * dpi_scale});
+        const auto* local_file = left && left->kind == Kind::file ? left : nullptr;
+        const auto* remote_file = right && right->kind == Kind::file ? right : nullptr;
+        if (local_file && !remote_file)
+            remote_file = remote_pane_.find(local_file->name);
+        if (remote_file && !local_file)
+            local_file = local_.find(remote_file->name);
+        const bool can_compare = enabled && local_file && remote_file
+            && local_file->kind == Kind::file && remote_file->kind == Kind::file;
+        const auto compare_width = ImGui::GetWindowWidth() - 8 * dpi_scale;
+        ImGui::SetCursorPosX(4 * dpi_scale);
+        ImGui::BeginDisabled(!can_compare);
+        if (button("Compare", {compare_width, 0}))
+            comparison_ = std::pair(*local_file, *remote_file);
+        if (enabled && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayNormal))
+            ImGui::SetTooltip("Select two files, or one with an exact-name counterpart.");
+        ImGui::EndDisabled();
         if (arrow("Upload", "Upload the selected local file to the remote folder.",
                 ImGuiDir_Right, enabled && eligible(left, remote_pane_)))
             transfer(Action::upload, *left);
+    }
+
+    void draw_comparison()
+    {
+        constexpr auto title = "Compare files";
+        if (comparison_ && !ImGui::IsPopupOpen(title))
+            ImGui::OpenPopup(title);
+        ImGui::SetNextWindowSize({(std::min)(680 * dpi_scale, ImGui::GetMainViewport()->WorkSize.x - 32 * dpi_scale),
+            280 * dpi_scale}, ImGuiCond_Appearing);
+        if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize))
+            return;
+        const auto& [local, remote] = *comparison_;
+        const bool same_name = local.name == remote.name;
+        const auto row = [](const char* label, const std::string& left, const std::string& right,
+                             bool emphasize_left, bool emphasize_right) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextColored(soft, "%s", label);
+            ImGui::TableNextColumn();
+            ImGui::PushStyleColor(ImGuiCol_Text, emphasize_left ? different : warm);
+            ImGui::TextWrapped("%s", left.c_str());
+            ImGui::PopStyleColor();
+            ImGui::TableNextColumn();
+            ImGui::PushStyleColor(ImGuiCol_Text, emphasize_right ? different : warm);
+            ImGui::TextWrapped("%s", right.c_str());
+            ImGui::PopStyleColor();
+        };
+        const auto size = [](const Entry& entry) {
+            const auto bytes = exact_size(entry.size);
+            return entry.size < 1024 ? bytes
+                : size_text(static_cast<double>(entry.size)) + "\n" + bytes;
+        };
+        const float table_height = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing();
+        if (ImGui::BeginTable("File metadata", 3, ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg
+                | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchSame, {0, table_height})) {
+            ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthFixed, 78 * dpi_scale);
+            ImGui::TableSetupColumn("Local");
+            ImGui::TableSetupColumn("Remote");
+            ImGui::TableSetupScrollFreeze(0, 1);
+            ImGui::TableHeadersRow();
+            row(same_name ? "Name" : "Name\nDiffers", comparison_name(local.name),
+                comparison_name(remote.name), !same_name, !same_name);
+            const int date_order = (local.modified > remote.modified) - (local.modified < remote.modified);
+            row("Modified", date_text(local.modified) + "\n" + (date_order > 0 ? "Newer" : date_order < 0 ? "Older" : "Same time"),
+                date_text(remote.modified) + "\n" + (date_order < 0 ? "Newer" : date_order > 0 ? "Older" : "Same time"),
+                date_order > 0, date_order < 0);
+            const int size_order = (local.size > remote.size) - (local.size < remote.size);
+            row("Size", size(local) + "\n" + (size_order > 0 ? "Larger" : size_order < 0 ? "Smaller" : "Same size"),
+                size(remote) + "\n" + (size_order < 0 ? "Larger" : size_order > 0 ? "Smaller" : "Same size"),
+                size_order > 0, size_order < 0);
+            ImGui::EndTable();
+        }
+        if (button("Close") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+            ImGui::CloseCurrentPopup();
+            comparison_.reset();
+        }
+        ImGui::EndPopup();
     }
 
     void transfer(Action action, const Entry& file)
@@ -609,14 +764,14 @@ private:
         ImGui::TextUnformatted("Transfer");
         if (busy) {
             ImGui::SameLine();
-            if (imkit::Button(active ? "Stop" : "Cancel")) {
+            if (button(active ? "Stop" : "Cancel")) {
                 operation_.cancel();
                 message(active ? "Stopping transfer…" : "Cancelling…");
             }
         }
         if (!details_.empty()) {
             ImGui::SameLine();
-            if (imkit::Button("Details"))
+            if (button("Details"))
                 show_details_ = true;
         }
         const auto progress = static_cast<float>(last_percent_) / 100.f;
@@ -631,9 +786,20 @@ private:
         ImGui::TextColored(error_ ? red : soft, "%s", status_.c_str());
         ImGui::PopTextWrapPos();
         if (active || last_percent_ > 0) {
+            if (active && animate_progress_ && progress > visible_progress_
+                && progress - visible_progress_ > 0.002f) {
+                const float step = 1.f - std::exp(-ImGui::GetIO().DeltaTime / 0.045f);
+                visible_progress_ = std::lerp(visible_progress_, progress, step);
+            } else {
+                visible_progress_ = progress;
+            }
+            const auto label = std::to_string(last_percent_) + '%';
+            const float text_space = ImGui::CalcTextSize("100%").x + ImGui::GetStyle().ItemSpacing.x;
             ImGui::PushStyleColor(ImGuiCol_PlotHistogram, active ? gold : sky);
-            ImGui::ProgressBar(progress, {ImGui::GetContentRegionAvail().x, 0});
+            ImGui::ProgressBar(visible_progress_, {(std::max)(1.f, ImGui::GetContentRegionAvail().x - text_space), 0}, "");
             ImGui::PopStyleColor();
+            ImGui::SameLine();
+            ImGui::TextUnformatted(label.c_str());
         }
 
         ImGui::TableNextColumn();
@@ -661,16 +827,29 @@ private:
             SecureZeroMemory(secret_.data(), secret_.size());
             ImGui::OpenPopup(name);
         }
-        ImGui::SetNextWindowSize({485 * dpi_scale, 0}, ImGuiCond_Appearing);
-        if (!ImGui::BeginPopupModal(name, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        const bool password = prompt && prompt->kind == PromptKind::password;
+        float message_height = 0;
+        if (prompt) {
+            const auto& style = ImGui::GetStyle();
+            const auto viewport = ImGui::GetMainViewport();
+            const float width = (std::min)(480 * dpi_scale, viewport->WorkSize.x - 32 * dpi_scale);
+            const float wrap = width - 2 * style.WindowPadding.x - style.ScrollbarSize;
+            message_height = (std::min)(168 * dpi_scale,
+                ImGui::CalcTextSize(prompt->text.c_str(), nullptr, false, wrap).y + 4 * dpi_scale);
+            const float controls = ImGui::GetFrameHeightWithSpacing() * (password ? 3 : 2)
+                + (password ? ImGui::GetTextLineHeightWithSpacing() : 0);
+            ImGui::SetNextWindowSize({width, message_height + controls + 2 * style.WindowPadding.y});
+        }
+        if (!ImGui::BeginPopupModal(name, nullptr, ImGuiWindowFlags_NoResize))
             return;
         if (!prompt) {
             ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
             return;
         }
-        ImGui::TextWrapped("%s", prompt->text.c_str());
-        const bool password = prompt->kind == PromptKind::password;
+        if (ImGui::BeginChild("Authentication message", {0, message_height}))
+            ImGui::TextWrapped("%s", prompt->text.c_str());
+        ImGui::EndChild();
         bool enter = false;
         if (password) {
             ImGui::TextUnformatted("Password");
@@ -681,9 +860,9 @@ private:
                 ImGuiInputTextFlags_Password | ImGuiInputTextFlags_EnterReturnsTrue);
         }
         const auto label = password ? "Continue" : prompt->kind == PromptKind::trust ? "Trust host" : "OK";
-        const bool submit = imkit::Button(label) || enter;
+        const bool submit = button(label) || enter;
         ImGui::SameLine();
-        const bool cancel = imkit::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
+        const bool cancel = button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
         if (submit || cancel) {
             operation_.answer(submit && !cancel, password && submit ? secret_.data() : "");
             SecureZeroMemory(secret_.data(), secret_.size());
@@ -702,7 +881,7 @@ private:
             return;
         ImGui::TextWrapped("%s", display_text(confirmation_->file).c_str());
         ImGui::TextWrapped("The destination copy is as new as the selected file or newer.");
-        if (imkit::Button("Replace file")) {
+        if (button("Replace file")) {
             auto request = std::move(*confirmation_);
             confirmation_.reset();
             const auto action = request.action;
@@ -710,7 +889,7 @@ private:
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (imkit::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        if (button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
             confirmation_.reset();
             ImGui::CloseCurrentPopup();
         }
@@ -729,7 +908,7 @@ private:
             ImGui::SetNextItemWidth(-1);
             ImGui::InputTextMultiline("##error-output", &details_, {-1, -ImGui::GetFrameHeightWithSpacing()},
                 ImGuiInputTextFlags_ReadOnly);
-            if (imkit::Button("Close") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+            if (button("Close") || ImGui::IsKeyPressed(ImGuiKey_Escape))
                 ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
@@ -746,12 +925,16 @@ private:
     bool show_details_ = false;
     bool keep_message_ = false;
     std::optional<Request> pending_, confirmation_;
+    std::optional<std::pair<Entry, Entry>> comparison_;
     std::array<char, 255> secret_{};
     std::array<float, 60> history_{};
     std::size_t rate_position_ = 0;
     float rate_ = 0;
     int last_percent_ = 0;
+    float visible_progress_ = 0;
+    bool animate_progress_ = false;
     std::uint64_t received_ = 0, last_bytes_ = 0;
+    std::chrono::sys_seconds now_{};
     Clock::time_point last_sample_{};
     Action last_action_ = Action::browse;
     Operation operation_;
@@ -793,7 +976,7 @@ void apply_theme(float scale)
     style.WindowPadding = {14 * scale, 10 * scale};
     style.ItemSpacing = {8 * scale, 7 * scale};
     style.CellPadding = {6 * scale, 5 * scale};
-    style.FramePadding = {8 * scale, 5 * scale};
+    style.FramePadding = {10 * scale, 7 * scale};
     style.ChildBorderSize = 1;
     style.Colors[ImGuiCol_WindowBg] = ink;
     style.Colors[ImGuiCol_ChildBg] = panel;

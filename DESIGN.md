@@ -33,6 +33,10 @@ typography:
     fontFamily: Inter
     fontSize: "15px"
     fontWeight: 400
+  control:
+    fontFamily: Inter
+    fontSize: "15px"
+    fontWeight: 600
 rounded:
   frame: "8px"
   dialog: "12px"
@@ -49,13 +53,14 @@ components:
   button-tonal:
     backgroundColor: "{colors.tonal-button}"
     textColor: "{colors.warm-white}"
-    typography: "{typography.body}"
+    typography: "{typography.control}"
     rounded: "{rounded.frame}"
-    padding: "5px 8px"
+    padding: "7px 10px"
   button-direction:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.midnight-ink}"
     rounded: "{rounded.frame}"
+    typography: "{typography.control}"
     size: "35px"
   button-direction-hover:
     backgroundColor: "{colors.sky-hover}"
@@ -66,7 +71,7 @@ components:
     textColor: "{colors.warm-white}"
     typography: "{typography.body}"
     rounded: "{rounded.frame}"
-    padding: "5px 8px"
+    padding: "7px 10px"
   workspace-panel:
     backgroundColor: "{colors.panel-navy}"
     rounded: "{rounded.frame}"
@@ -136,15 +141,16 @@ Inter is embedded in the Windows application in Regular and SemiBold. Sizes here
 
 - **Display** (23 px, 600) gives the `rsync4all` name a clear place in the connection bar.
 - **Title** (19 px, 600) identifies the Local files and Remote files panes.
-- **Body** (15 px, 400) serves table headers and rows, control labels, paths, status and dialogs.
+- **Body** (15 px, 400) serves table headers and rows, paths, status and dialog copy.
+- **Control** (15 px, 600) serves button labels and the text below directional arrows.
 
 ## Layout
 
-The connection controls occupy one row above two equal-width panes. A fixed direction rail separates the panes (98 px, reduced to 83 px when the available workspace width falls below 1000 px). The gaps beside the rail are 5 px. The 128 px transfer strip fills the width below the panes with an 8 px gap above it. Status and progress occupy its left half, with speed and the plot on the right.
+The connection controls occupy one row above two equal-width panes. A fixed direction rail separates the panes (102 px, reduced to 94 px when the available workspace width falls below 1000 px). The gaps beside the rail are 5 px. The 136 px transfer strip fills the width below the panes with an 8 px gap above it. Status and progress occupy its left half, with speed and the plot on the right.
 
-Panels use 14 px horizontal and 10 px vertical padding. Controls use 8 px horizontal and 7 px vertical item spacing. Table cells use 6 px horizontal and 5 px vertical padding. Tables scroll independently under fixed headers. Name stretches while Size, Modified, and Sync status use fixed starting widths that the user can resize.
+Panels use 14 px horizontal and 10 px vertical padding. Controls use 10 px horizontal and 7 px vertical frame padding, with 8 px horizontal and 7 px vertical item spacing. Table cells use 6 px horizontal and 5 px vertical padding. Tables scroll independently under fixed headers. Name stretches while Size, Modified, and Sync status use measured or fixed starting widths that the user can resize.
 
-Below 470 px of available pane content width, the metadata columns narrow, `Sync status` becomes `Sync`, and Modified shows the date. Long filenames end in an ellipsis. Hovering or focusing a row with the keyboard reveals its full name and modification timestamp where available. Both panes and directions stay visible at the 860 × 540 px minimum outer window size.
+Below 470 px of available pane content width, the metadata columns narrow and `Sync status` becomes `Sync`. Modified shows relative ages such as `5m ago`. Long filenames end in an ellipsis. Hovering or focusing a row with the keyboard reveals its full name and modification timestamp where available. Both panes and directions stay visible at the 860 × 540 px minimum outer window size.
 
 ## Elevation & Depth
 
@@ -172,15 +178,19 @@ Pane content sits inside a thin outlined navy panel. Tables use a navy header, s
 
 ### Transfer direction
 
-The rail centers two labeled square buttons (35 px). Download points left, toward Local files. Upload points right, toward Remote files. An eligible selection gives its direction a Civic Sky fill and a dark triangle. An unavailable direction keeps its label and appears subdued. Available buttons show a tooltip naming the source and destination.
+The rail centers two labeled square buttons (35 px) and places Compare between them. Download points left, toward Local files. Upload points right, toward Remote files. An eligible selection gives its direction a Civic Sky fill and a dark triangle. An unavailable direction keeps its label and appears subdued. Available directional buttons show a tooltip naming the source and destination.
+
+### File comparison
+
+The Compare files dialog aligns names, full local timestamps, and exact byte sizes in Local and Remote columns. It labels the newer timestamp and larger file. When names differ, both use Difference Lilac and remain fully readable in the scrolling table.
 
 ### Transfer strip
 
-The left half puts the operation label next to Stop or Cancel when busy. The filename, status, and percentage bar appear below as applicable. The right half pairs the current download rate with the bytes received and a 53 px line plot of the last 60 seconds. The graph updates from download samples and uses a warm-white trace on hover.
+The left half puts the operation label next to Stop or Cancel when busy. The filename, status, and progress bar appear below as applicable. The percentage sits beside the bar so it stays readable at every fill level. The fill eases forward on new samples when Windows animations are enabled. The right half pairs the current download rate with the bytes received and a 53 px line plot of the last 60 seconds. The graph updates from download samples and uses a warm-white trace on hover.
 
 ### Modal prompts
 
-Authentication, file replacement confirmation, and rsync details use Panel Navy on a dimmed workspace. Text and controls use the same body style as the surrounding workspace. A password request focuses the masked input on opening. Escape cancels authentication or replacement and closes the details dialog.
+Authentication, file comparison, file replacement confirmation, and rsync details use Panel Navy on a dimmed workspace. A password request opens at a stable size and focuses the masked input. Long authentication messages scroll above the controls. Escape cancels authentication or replacement and closes comparison or details.
 
 ## Do's and Don'ts
 
