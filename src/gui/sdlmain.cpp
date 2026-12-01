@@ -12,6 +12,10 @@
 
 #include <SDL3/SDL.h>
 
+#ifdef __linux__
+#include "framebuffer.h"
+#endif
+
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -41,6 +45,9 @@ void run_gui(bool smoke)
     const std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
         SDL_CreateWindow(desktop::window_title, 1290, 820, flags), SDL_DestroyWindow);
     require(window != nullptr);
+#ifdef __linux__
+    const FramebufferInput framebuffer(window.get());
+#endif
     SDL_SetWindowMinimumSize(window.get(), 860, 540);
     const std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
         SDL_CreateRenderer(window.get(), "software"), SDL_DestroyRenderer);
@@ -54,6 +61,9 @@ void run_gui(bool smoke)
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.IniFilename = nullptr;
     io.LogFilename = nullptr;
+#ifdef __linux__
+    io.MouseDrawCursor = framebuffer.active();
+#endif
     desktop::load_fonts();
     if (!ImGui_ImplSDL3_InitForSDLRenderer(window.get(), renderer.get()))
         throw std::runtime_error("Could not initialize the SDL3 input backend.");
@@ -73,11 +83,19 @@ void run_gui(bool smoke)
     bool done = false;
     int frames = 0;
     while (!done) {
+#ifdef __linux__
+        framebuffer.poll();
+#endif
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
             if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                 done = true;
+#ifdef __linux__
+            if (framebuffer.active() && event.type == SDL_EVENT_KEY_DOWN
+                    && event.key.key == SDLK_Q && (event.key.mod & SDL_KMOD_CTRL))
+                done = true;
+#endif
         }
         if (done)
             break;

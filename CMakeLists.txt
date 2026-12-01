@@ -39,6 +39,10 @@ add_subdirectory(src)
 option(RSYNC4ALL_BUILD_GUI "Build the desktop application" OFF)
 if(RSYNC4ALL_BUILD_GUI)
     enable_language(CXX)
+    if(APPLE)
+        # SDL's Cocoa sources enter the link from a FetchContent subdirectory.
+        enable_language(OBJC OBJCXX)
+    endif()
     add_subdirectory(src/gui)
 endif()
 
