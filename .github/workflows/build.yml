@@ -18,6 +18,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  reuse:
+    name: REUSE license check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - run: pipx run --spec reuse==6.3.0 reuse lint
+
   version:
     runs-on: ubuntu-24.04
     outputs:
@@ -232,7 +241,7 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [version, windows, linux, macos]
+    needs: [version, reuse, windows, linux, macos]
     if: needs.version.outputs.tag != '' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     runs-on: ubuntu-24.04
     concurrency:

@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 by Dyne.org
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
 # rsync4all
 
 rsync4all is a Dyne.org project that builds upstream rsync 3.5.2 for Windows,
@@ -159,3 +164,6 @@ Rsync4All's original code and contributions are licensed under the
 [GNU General Public License version 3 or later](COPYING). Upstream rsync,
 the imported Windows port, and bundled dependencies retain their copyright
 and license notices.
+
+`REUSE.toml` records licensing for the imported files. CI checks the whole
+tree with `reuse lint`. Add an SPDX license notice to new project files.

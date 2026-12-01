@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 by Dyne.org
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
 # Product
 
 <!-- impeccable:product-schema 1 -->

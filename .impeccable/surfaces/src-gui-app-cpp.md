@@ -1,4 +1,7 @@
 ---
+# Copyright (C) 2026 by Dyne.org
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 version: 1
 slug: "src-gui-app-cpp"
 primary_target: "src/gui/app.cpp"
