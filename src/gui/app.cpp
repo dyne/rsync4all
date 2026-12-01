@@ -48,6 +48,23 @@ bool button(const char* label, ImVec2 size = {})
     return pressed;
 }
 
+void line_text(std::string_view text, float width, ImVec4 tint)
+{
+    const char* end = text.data() + text.size();
+    ImGui::PushStyleColor(ImGuiCol_Text, tint);
+    if (ImGui::CalcTextSize(text.data(), end).x <= width) {
+        ImGui::TextUnformatted(text.data(), end);
+    } else {
+        const char* clipped = text.data();
+        ImGui::GetFont()->CalcTextSizeA(ImGui::GetFontSize(),
+            (std::max)(1.f, width - ImGui::CalcTextSize("…").x), 0.f, text.data(), end, &clipped);
+        const auto label = std::string(text.data(), clipped) + "…";
+        ImGui::TextUnformatted(label.c_str());
+        ImGui::SetItemTooltip("%.*s", static_cast<int>(text.size()), text.data());
+    }
+    ImGui::PopStyleColor();
+}
+
 std::string display_text(std::string_view value)
 {
     std::string text(value);
@@ -412,6 +429,9 @@ private:
             return;
         const auto grow = CLAY_SIZING_GROW(0);
         const float rail = (area.x < 1000 * dpi_scale ? 94.f : 102.f) * dpi_scale;
+        const auto& style = ImGui::GetStyle();
+        const float strip = ImGui::GetFrameHeight()
+            + 2 * (style.WindowPadding.y + style.CellPadding.y + dpi_scale);
         Clay_SetLayoutDimensions({area.x, area.y});
         Clay_BeginLayout();
         CLAY({.id = CLAY_ID("Workspace"), .layout = {.sizing = {grow, grow},
@@ -422,7 +442,7 @@ private:
                 CLAY({.id = CLAY_ID("Direction"), .layout = {.sizing = {CLAY_SIZING_FIXED(rail), grow}}}) {}
                 CLAY({.id = CLAY_ID("Remote"), .layout = {.sizing = {grow, grow}}}) {}
             }
-            CLAY({.id = CLAY_ID("Transfer"), .layout = {.sizing = {grow, CLAY_SIZING_FIXED(136 * dpi_scale)}}}) {}
+            CLAY({.id = CLAY_ID("Transfer"), .layout = {.sizing = {grow, CLAY_SIZING_FIXED(strip)}}}) {}
         }
         (void)Clay_EndLayout();
         region("Local files", Clay_GetElementData(CLAY_ID("Local")), origin, true,
@@ -672,6 +692,17 @@ private:
         if (arrow("Upload", "Upload the selected local file to the remote folder.",
                 ImGuiDir_Right, enabled && eligible(left, remote_pane_)))
             transfer(Action::upload, *left);
+        if (busy) {
+            const bool active = pending_ && pending_->action != Action::browse;
+            ImGui::SetCursorPosY((std::max)(ImGui::GetCursorPosY(),
+                height - ImGui::GetFrameHeight() - 8 * dpi_scale));
+            ImGui::SetCursorPosX(4 * dpi_scale);
+            if (button(active ? "Stop" : "Cancel", {compare_width, 0})) {
+                operation_.cancel();
+                message(active ? "Stopping transfer…" : "Cancelling…");
+            }
+            ImGui::SetItemTooltip("%s", active ? "Stop transfer" : "Cancel remote listing");
+        }
     }
 
     void draw_comparison()
@@ -758,33 +789,28 @@ private:
     {
         const bool active = busy && pending_ && pending_->action != Action::browse;
         const bool downloading = active && pending_->action == Action::download;
-        if (!ImGui::BeginTable("Transfer layout", 2, ImGuiTableFlags_SizingStretchSame))
+        if (!ImGui::BeginTable("Transfer layout", 3, ImGuiTableFlags_SizingStretchProp))
             return;
+        ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthStretch, 4);
+        ImGui::TableSetupColumn("Progress", ImGuiTableColumnFlags_WidthStretch, 2.5f);
+        ImGui::TableSetupColumn("Rate", ImGuiTableColumnFlags_WidthStretch, 3.5f);
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted("Transfer");
-        if (busy) {
-            ImGui::SameLine();
-            if (button(active ? "Stop" : "Cancel")) {
-                operation_.cancel();
-                message(active ? "Stopping transfer…" : "Cancelling…");
-            }
-        }
+        auto status = status_;
+        if (active && !transfer_title_.empty())
+            status += "  " + display_text(transfer_title_);
+        float status_width = ImGui::GetContentRegionAvail().x;
         if (!details_.empty()) {
-            ImGui::SameLine();
-            if (button("Details"))
+            const float detail_width = 74 * dpi_scale;
+            if (button("Details", {detail_width, 0}))
                 show_details_ = true;
+            ImGui::SameLine();
+            status_width = ImGui::GetContentRegionAvail().x;
         }
+        ImGui::AlignTextToFramePadding();
+        line_text(display_text(status), status_width, error_ ? red : downloading ? gold : soft);
+
+        ImGui::TableNextColumn();
         const auto progress = static_cast<float>(last_percent_) / 100.f;
-        const ImVec4 tint = error_ ? red : downloading ? gold : soft;
-        if (!transfer_title_.empty() && (active || !busy)) {
-            const auto filename = display_text(transfer_title_);
-            ImGui::TextColored(tint, "%s", filename.c_str());
-            if (ImGui::IsItemHovered())
-                ImGui::SetTooltip("%s", filename.c_str());
-        }
-        ImGui::PushTextWrapPos();
-        ImGui::TextColored(error_ ? red : soft, "%s", status_.c_str());
-        ImGui::PopTextWrapPos();
         if (active || last_percent_ > 0) {
             if (active && animate_progress_ && progress > visible_progress_
                 && progress - visible_progress_ > 0.002f) {
@@ -799,24 +825,26 @@ private:
             ImGui::ProgressBar(visible_progress_, {(std::max)(1.f, ImGui::GetContentRegionAvail().x - text_space), 0}, "");
             ImGui::PopStyleColor();
             ImGui::SameLine();
+            ImGui::AlignTextToFramePadding();
             ImGui::TextUnformatted(label.c_str());
         }
 
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted("Download speed");
-        ImGui::SameLine();
-        const auto speed = size_text(downloading ? rate_ : 0) + "/s";
+        ImGui::AlignTextToFramePadding();
+        const auto speed = "Download " + size_text(downloading ? rate_ : 0) + "/s";
         ImGui::TextColored(downloading ? gold : soft, "%s", speed.c_str());
-        if (received_ && last_action_ == Action::download) {
-            ImGui::SameLine();
-            ImGui::TextColored(soft, "·  %s received", size_text(static_cast<double>(received_)).c_str());
-        }
+        ImGui::SameLine();
         const auto peak = (std::max)(1.f, *std::ranges::max_element(history_));
         ImGui::PushStyleColor(ImGuiCol_PlotLines, downloading ? gold : soft);
         ImGui::PlotLines("##rate-history", history_.data(), static_cast<int>(history_.size()),
-            static_cast<int>(rate_position_), "Last 60 seconds", 0.f, peak,
-            {ImGui::GetContentRegionAvail().x, 53 * dpi_scale});
+            static_cast<int>(rate_position_), nullptr, 0.f, peak,
+            {ImGui::GetContentRegionAvail().x, ImGui::GetFrameHeight()});
         ImGui::PopStyleColor();
+        if (received_ && last_action_ == Action::download)
+            ImGui::SetItemTooltip("Download speed · Last 60 seconds\n%s received",
+                size_text(static_cast<double>(received_)).c_str());
+        else
+            ImGui::SetItemTooltip("Download speed · Last 60 seconds");
         ImGui::EndTable();
     }
 
