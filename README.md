@@ -40,7 +40,7 @@ daemon modules are unavailable. The build is configured for MSVC on x64.
 ## Desktop app
 
 Open `bin/rsync4all-gui.exe` from the Windows release ZIP or
-`bin/rsync4all-gui` from a Linux GUI or macOS release tarball. Keep the companion
+`bin/rsync4all-gui` from a Linux or macOS release tarball. Keep the companion
 `rsync4all` executable in the same `bin` directory. CMake fetches the pinned
 Dear ImGui, Clay, and ImKit sources when you enable the desktop target.
 
@@ -131,10 +131,9 @@ through Cocoa. Each build uploads its packages as workflow artifacts.
 On `main`, `ietf-tools/semver-action` derives the project version from
 Conventional Commits since the previous `vMAJOR.MINOR.PATCH` tag. CMake embeds
 that version in the binaries. After all platform builds pass, the workflow
-pushes the new tag and publishes the Windows ZIP, separate Linux CLI and GUI
-tarballs for each architecture, and two macOS tarballs containing both
-executables. Pushed version tags also trigger the build and release when their
-commits are in `main` history.
+pushes the new tag and publishes the Windows ZIP and one tarball per Linux or
+macOS architecture. Each tarball contains both the CLI and GUI. Pushed version
+tags also trigger the build and release when their commits are in `main` history.
 
 Local builds report the upstream version by default and accept a project
 version through `-DRSYNC4ALL_VERSION=MAJOR.MINOR.PATCH`.
