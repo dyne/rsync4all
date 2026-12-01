@@ -217,7 +217,7 @@ Authentication, file comparison, file replacement confirmation, and rsync detail
 
 ### Appearance settings
 
-Settings opens from the connection bar. The Theme and Font size controls preview changes immediately while the dialog stays open. System is the default and follows the Windows app theme. Light and Dark override it. The dialog keeps Close reachable at the largest font size.
+Settings opens from the connection bar with the project name, copyright notice, and build version above the Appearance controls. The Theme and Font size controls preview changes immediately while the dialog stays open. System is the default and follows the Windows app theme. Light and Dark override it. The dialog keeps Close reachable at the largest font size.
 
 ## Do's and Don'ts
 

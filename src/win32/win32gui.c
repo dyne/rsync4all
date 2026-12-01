@@ -1,3 +1,6 @@
+// Copyright (C) 2026 by Plan-B Foundation
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 /* Private stdout records used by the Windows desktop companion. */
 
 #include "rsync.h"

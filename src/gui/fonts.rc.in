@@ -1,2 +1,5 @@
+// Copyright (C) 2026 by Plan-B Foundation
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 101 RCDATA "@imkit_SOURCE_DIR@/assets/fonts/Inter-Regular.ttf"
 102 RCDATA "@imkit_SOURCE_DIR@/assets/fonts/Inter-SemiBold.ttf"

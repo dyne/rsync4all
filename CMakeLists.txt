@@ -1,3 +1,6 @@
+# Copyright (C) 2026 by Plan-B Foundation
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 cmake_minimum_required(VERSION 3.21)
 project(rsync4all LANGUAGES C)
 

@@ -1,4 +1,8 @@
+// Copyright (C) 2026 by Plan-B Foundation
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "app.h"
+#include "identity.h"
 #include "operation.h"
 
 #include "imgui.h"
@@ -149,12 +153,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
         class_name, nullptr};
     if (!RegisterClassExW(&wc))
         return 1;
-    const HWND window = CreateWindowExW(0, class_name, L"rsync4all", WS_OVERLAPPEDWINDOW,
+    const HWND window = CreateWindowExW(0, class_name, desktop::window_title, WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, MulDiv(1290, dpi, 96), MulDiv(820, dpi, 96),
         nullptr, nullptr, instance, nullptr);
     Renderer renderer;
     if (!window || !renderer.init(window)) {
-        MessageBoxW(window, L"Could not start the Direct3D 11 renderer.", L"rsync4all",
+        MessageBoxW(window, L"Could not start the Direct3D 11 renderer.", desktop::window_title,
             MB_OK | MB_ICONERROR);
         if (window)
             DestroyWindow(window);
@@ -223,7 +227,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
 
     desktop::stop_app();
     if (preferences != saved_preferences && !desktop::save_preferences(settings_file, preferences))
-        MessageBoxW(nullptr, L"Could not save your appearance settings.", L"rsync4all", MB_OK | MB_ICONWARNING);
+        MessageBoxW(nullptr, L"Could not save your appearance settings.", desktop::window_title,
+            MB_OK | MB_ICONWARNING);
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();

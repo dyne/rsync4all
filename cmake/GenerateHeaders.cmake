@@ -1,3 +1,6 @@
+# Copyright (C) 2026 by Plan-B Foundation
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
 
 set(generator "${CMAKE_CURRENT_LIST_DIR}/gen-headers.py")

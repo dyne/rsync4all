@@ -1,3 +1,6 @@
+# Copyright (C) 2026 by Plan-B Foundation
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 add_executable(rsync4all
     access.c acls.c authenticate.c backup.c batch.c checksum.c chmod.c cleanup.c
     clientname.c clientserver.c compat.c connection.c delete.c exclude.c fileio.c

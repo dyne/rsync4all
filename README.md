@@ -115,4 +115,11 @@ source. The Windows process adapter relaunches the same executable for local
 copies and runs the receiver half on a thread. The upstream file identity
 check protects local files when `--remove-source-files` is used.
 
-See [COPYING](COPYING) for the license.
+## License
+
+Copyright (C) 2026 by Plan-B Foundation
+
+Rsync4All's original code and contributions are licensed under the
+[GNU General Public License version 3 or later](COPYING). Upstream rsync,
+the imported Windows port, and bundled dependencies retain their copyright
+and license notices.
