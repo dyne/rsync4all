@@ -34,11 +34,44 @@ def daemon_list_test(run):
             peer.result()
 
 
+def desktop_password_prompt_test(executable, env):
+    """The companion gets an explicit marker before rsync reads its password."""
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.settimeout(8)
+        listener.listen(1)
+        url = f"rsync://reader@127.0.0.1:{listener.getsockname()[1]}/files/"
+
+        def request_password():
+            connection, _ = listener.accept()
+            with connection, connection.makefile("rb") as stream:
+                connection.settimeout(8)
+                connection.sendall(b"@RSYNCD: 31.0 md5\n")
+                assert stream.readline().startswith(b"@RSYNCD: ")
+                assert stream.readline() == b"files\n"
+                connection.sendall(b"@RSYNCD: AUTHREQD rwTfH2MNCA1dujn1pAp3+g\n")
+                assert stream.readline().startswith(b"reader ")
+                connection.sendall(b"@ERROR: test fixture stopped after authentication\n")
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            peer = pool.submit(request_password)
+            result = subprocess.run(
+                [str(executable), "--contimeout=5", "--list-only", url],
+                input=b"fixture-password\n", env=dict(env, RSYNC4ALL_GUI="1"),
+                capture_output=True, timeout=12,
+            )
+            peer.result()
+        assert result.returncode == 5, result.stderr
+        assert b"RSYNC4ALL PASSWORD" in result.stderr, result.stderr
+
+
 def smoke_test(executable, work_dir, version):
     """Check transfers, delta updates, batch replay and same-file protection."""
     env = os.environ.copy()
     env.pop("RSYNC_PROXY", None)
     env.pop("RSYNC_CONNECT_PROG", None)
+    env.pop("RSYNC4ALL_GUI", None)
+    env.pop("RSYNC_PASSWORD", None)
 
     def run(*args, expected=0):
         result = subprocess.run(
@@ -56,6 +89,7 @@ def smoke_test(executable, work_dir, version):
     assert b"Usage: rsync4all" in run("--help")
     run("--daemon", expected=4)
     daemon_list_test(run)
+    desktop_password_prompt_test(executable, env)
 
     source = work_dir / "source with spaces"
     destination = work_dir / "destination"
@@ -71,6 +105,11 @@ def smoke_test(executable, work_dir, version):
     assert (destination / binary.name).read_bytes() == data
     assert (destination / "subdir" / "line.txt").read_bytes() == b"line\r\n"
     assert not run("-rti", src, dst).strip()
+
+    progress_copy = work_dir / "progress-copy.bin"
+    progress = run("--info=progress2", str(binary), str(progress_copy))
+    assert b"100%" in progress
+    assert progress_copy.read_bytes() == data
 
     stale = destination / "stale.txt"
     stale.touch()

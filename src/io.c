@@ -30,6 +30,9 @@
 #include "rsync.h"
 #include "ifuncs.h"
 #include "inums.h"
+#ifdef _WIN32
+#include "win32/win32gui.h"
+#endif
 
 #include <poll.h>
 
@@ -857,6 +860,10 @@ static char *perform_io(size_t needed, int flags)
 		} else
 			poll_timeout = poll_timeout_ms();
 
+#ifdef _WIN32
+		if (win32_gui_cancelled(&poll_timeout))
+			exit_cleanup(RERR_SIGNAL);
+#endif
 		cnt = poll(pfds, npfds, poll_timeout);
 
 		if (cnt <= 0) {

@@ -21,6 +21,9 @@
  */
 
 #include "rsync.h"
+#ifdef _WIN32
+#include "win32/win32gui.h"
+#endif
 #include "inums.h"
 #include "ifuncs.h"
 
@@ -1359,6 +1362,11 @@ static void list_file_entry(struct file_struct *f)
 		/* this can happen if duplicate names were removed */
 		return;
 	}
+
+#ifdef _WIN32
+	if (win32_gui_listing(f))
+		return;
+#endif
 
 	/* TODO: indicate '+' if the entry has an ACL. */
 
