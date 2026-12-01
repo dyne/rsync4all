@@ -97,9 +97,9 @@ SDL_VIDEO_DRIVER=x11 ./out-gui/bin/rsync4all-gui
 
 The X11 driver works with X.Org or XWayland. On a dedicated console with
 access to `/dev/fb0`, select direct framebuffer output with
-`SDL_VIDEO_DRIVER=fbdev ./out-gui/bin/rsync4all-gui`. Dyne's framebuffer driver
-provides display output. See the [Dyne SDL3 documentation](https://github.com/dyne/musl/blob/v2.14.0/docs/sdl3.md)
-for its input requirements and supported pixel formats.
+`SDL_VIDEO_DRIVER=fbdev ./out-gui/bin/rsync4all-gui`. The app needs read access
+to the console's keyboard and pointer devices under `/dev/input/`. Press
+**Ctrl+Q** to exit the fullscreen app.
 
 ## Build on macOS
 
