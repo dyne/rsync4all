@@ -22,6 +22,7 @@ Windows x64 is the first release target for the native desktop app. The existing
 
 - Connect to existing hosts over SSH or the native rsync daemon protocol.
 - Prompt for a password when the SSH connection or rsync daemon requests one.
+- Remember successful account and daemon passwords for the app session and keep them in runtime memory.
 - Browse the local filesystem in the left pane and the remote host in the right pane. For native rsync connections, list the modules the daemon advertises.
 - Show each file's size and last-modified date, with a clear visual indication of whether local and remote copies match or need syncing.
 - Compare two files side by side by exact name, modification time, and byte size.
@@ -29,7 +30,7 @@ Windows x64 is the first release target for the native desktop app. The existing
 - Resume interrupted downloads and uploads when the destination retains partial data and allows the transfer to continue.
 - Use rsync's delta transfer for eligible updates so that existing destination data can be reused and only the differences need to be sent.
 - Show the current download speed and a moving graph of the recent rate while a download is in progress.
-- Open decisions include how to determine when two files match, how the GUI integrates with the rsync4all engine, which windowing and rendering backends it uses, and whether credentials can be saved.
+- Open decisions include how to determine when two files match, how the GUI integrates with the rsync4all engine, and which windowing and rendering backends it uses.
 
 ## Brand Commitments
 

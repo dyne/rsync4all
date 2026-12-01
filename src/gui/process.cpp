@@ -54,6 +54,38 @@ void erase_secret(std::string& secret)
     secret.clear();
 }
 
+/// Distinguish OpenSSH account passwords from key passphrases and other challenges.
+bool ssh_account_password(std::string_view prompt)
+{
+    constexpr std::string_view suffix = "'s password: ";
+    if (!prompt.ends_with(suffix))
+        return false;
+    const auto account = prompt.substr(0, prompt.size() - suffix.size());
+    const auto at = account.rfind('@');
+    return at != account.npos && at != 0 && at + 1 < account.size()
+        && account.find_first_of(" \t\r\n") == account.npos;
+}
+
+/// Match login failures without treating filesystem permission errors as bad passwords.
+bool password_rejected(unsigned exit_code, std::string_view error, bool ssh)
+{
+    if (exit_code == 0)
+        return false;
+    if (!ssh)
+        return error.find("@ERROR: auth failed on module ") != error.npos;
+
+    constexpr std::string_view denied = ": Permission denied (";
+    for (auto start = error.find(denied); start != error.npos; start = error.find(denied, start + 1)) {
+        const auto methods = error.substr(start + denied.size());
+        const auto end = methods.find(").");
+        if (end != methods.npos && end > 0 && methods.front() >= 'a' && methods.front() <= 'z'
+            && methods.substr(0, end).find_first_not_of(
+                "abcdefghijklmnopqrstuvwxyz0123456789-@.,") == methods.npos)
+            return true;
+    }
+    return false;
+}
+
 std::wstring env(std::wstring_view name)
 {
     const std::wstring key(name);
@@ -272,11 +304,11 @@ public:
         return Prompt{kind, std::string(buffer.data() + 1, count - 1)};
     }
 
-    void respond(bool accepted, std::string& secret)
+    void respond(std::string_view secret)
     {
         // Leave the message in the pipe until the client consumes it and closes.
         // DisconnectNamedPipe would discard unread bytes.
-        std::string response(1, accepted ? '1' : '0');
+        std::string response(1, '1');
         response += secret;
         try {
             write_all(server.get(), response);
@@ -316,6 +348,8 @@ Operation::~Operation()
         worker_.join();
     if (answer_)
         erase_secret(answer_->secret);
+    for (auto& entry : passwords_)
+        erase_secret(entry.second);
 }
 
 void Operation::start(Request request)
@@ -331,7 +365,12 @@ void Operation::start(Request request)
     worker_ = std::jthread([this, request = std::move(request)](std::stop_token stop) {
         Result result;
         try {
-            result = run(request, stop);
+            bool retry_password = false;
+            result = run(request, stop, retry_password);
+            if (retry_password && !stop.stop_requested())
+                result = run(request, stop, retry_password);
+            else if (retry_password)
+                result.cancelled = true;
         } catch (const std::exception& error) {
             result.error = error.what();
         }
@@ -385,8 +424,9 @@ void Operation::cancel()
     worker_.request_stop();
 }
 
-Result Operation::run(const Request& request, std::stop_token stop)
+Result Operation::run(const Request& request, std::stop_token stop, bool& retry_password)
 {
+    retry_password = false;
     const auto binary = std::filesystem::path(exe_path()).parent_path() / "rsync4all.exe";
     if (!std::filesystem::exists(binary))
         throw std::runtime_error("rsync4all.exe must be beside rsync4all-gui.exe.");
@@ -462,6 +502,40 @@ Result Operation::run(const Request& request, std::stop_token stop)
     Result result;
     std::string pending_output;
     bool daemon_password = false;
+    std::optional<PasswordKey> prompt_key, replayed_key;
+    struct EnteredPassword {
+        std::optional<PasswordKey> key;
+        std::string secret;
+        ~EnteredPassword() { erase_secret(secret); }
+    } entered;
+    const auto send_response = [&](std::string_view secret) {
+        if (ssh.pending) {
+            ssh.respond(secret);
+        } else {
+            write_all(stdin_write.get(), secret);
+            write_all(stdin_write.get(), "\n");
+        }
+    };
+    const auto prompt_user = [&](Prompt prompt, bool cacheable) {
+        if (stop.stop_requested())
+            return;
+        if (cacheable) {
+            PasswordKey key{request.remote.transport, request.remote.authority, request.remote.port,
+                ssh.server ? prompt.text : std::string{}};
+            if (!replayed_key) {
+                if (const auto password = passwords_.find(key); password != passwords_.end()) {
+                    send_response(password->second);
+                    replayed_key = std::move(key);
+                    return;
+                }
+            }
+            prompt_key = std::move(key);
+        } else {
+            prompt_key.reset();
+        }
+        std::scoped_lock lock(mutex_);
+        state_.prompt = std::move(prompt);
+    };
     std::optional<std::chrono::steady_clock::time_point> stop_deadline;
     const auto on_stdout = [&] {
         auto data = drain(stdout_read.get());
@@ -501,8 +575,7 @@ Result Operation::run(const Request& request, std::stop_token stop)
         if (!ssh.server && !daemon_password && position != result.error.npos) {
             result.error.erase(position, marker.size());
             daemon_password = true;
-            std::scoped_lock lock(mutex_);
-            state_.prompt = Prompt{PromptKind::password, "Rsync daemon password"};
+            prompt_user({PromptKind::password, "Rsync daemon password"}, true);
         }
     };
 
@@ -522,6 +595,17 @@ Result Operation::run(const Request& request, std::stop_token stop)
                 fail("Read the rsync exit status");
             result.exit_code = code;
             result.cancelled = stop_deadline && code != 0;
+            if (code == 0 && entered.key) {
+                auto& saved = passwords_[*entered.key];
+                erase_secret(saved);
+                saved = entered.secret;
+            } else if (replayed_key && !result.cancelled
+                && password_rejected(code, result.error, static_cast<bool>(ssh.server))) {
+                const auto saved = passwords_.find(*replayed_key);
+                erase_secret(saved->second);
+                passwords_.erase(saved);
+                retry_password = true;
+            }
             return result;
         }
         if (stop.stop_requested()) {
@@ -539,8 +623,8 @@ Result Operation::run(const Request& request, std::stop_token stop)
         ssh.recycle();
         if (!ssh.replied) {
             if (auto prompt = ssh.receive(job.get())) {
-                std::scoped_lock lock(mutex_);
-                state_.prompt = std::move(*prompt);
+                const bool cacheable = prompt->kind == PromptKind::password && ssh_account_password(prompt->text);
+                prompt_user(std::move(*prompt), cacheable);
             }
         }
         if (auto answer = take_answer()) {
@@ -550,11 +634,11 @@ Result Operation::run(const Request& request, std::stop_token stop)
                     result.cancelled = true;
                     return result;
                 }
-                if (ssh.pending) {
-                    ssh.respond(answer->accepted, answer->secret);
-                } else {
-                    answer->secret += '\n';
-                    write_all(stdin_write.get(), answer->secret);
+                send_response(answer->secret);
+                if (prompt_key) {
+                    entered.key = std::exchange(prompt_key, std::nullopt);
+                    erase_secret(entered.secret);
+                    entered.secret = answer->secret;
                 }
             } catch (...) {
                 erase_secret(answer->secret);
