@@ -33,6 +33,15 @@ endif()
 include(cmake/GenerateHeaders.cmake)
 add_subdirectory(src)
 
+option(RSYNC4ALL_BUILD_GUI "Build the Windows x64 desktop application" OFF)
+if(RSYNC4ALL_BUILD_GUI)
+    if(NOT WIN32)
+        message(FATAL_ERROR "The rsync4all GUI currently requires Windows x64.")
+    endif()
+    enable_language(CXX)
+    add_subdirectory(src/gui)
+endif()
+
 if(WIN32)
     enable_testing()
     add_test(NAME windows-smoke

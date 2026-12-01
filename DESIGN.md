@@ -1,0 +1,190 @@
+---
+name: rsync4all
+description: A dark Windows workspace for comparing and transferring files.
+colors:
+  primary: "#4f97e9"
+  sky-hover: "#78b8f4"
+  sky-pressed: "#3791db"
+  gold: "#ffb604"
+  match-green: "#8bdeb2"
+  conflict-pink: "#ffa0aa"
+  difference-lilac: "#c1b8ff"
+  midnight-ink: "#030b20"
+  panel-navy: "#071833"
+  header-navy: "#082952"
+  row-navy: "#0b1d39"
+  raised-navy: "#11294a"
+  border-blue: "#2a476c"
+  divider-blue: "#162945"
+  warm-white: "#fffefa"
+  muted-sky: "#b0d3f1"
+  tonal-button: "#182841"
+  row-selection: "#132c50"
+typography:
+  display:
+    fontFamily: Inter
+    fontSize: "23px"
+    fontWeight: 600
+  title:
+    fontFamily: Inter
+    fontSize: "19px"
+    fontWeight: 600
+  body:
+    fontFamily: Inter
+    fontSize: "15px"
+    fontWeight: 400
+rounded:
+  frame: "8px"
+  dialog: "12px"
+spacing:
+  pane-gap: "5px"
+  region-gap: "8px"
+  panel-inline: "14px"
+  panel-block: "10px"
+  item-inline: "8px"
+  item-block: "7px"
+  cell-inline: "6px"
+  cell-block: "5px"
+components:
+  button-tonal:
+    backgroundColor: "{colors.tonal-button}"
+    textColor: "{colors.warm-white}"
+    typography: "{typography.body}"
+    rounded: "{rounded.frame}"
+    padding: "5px 8px"
+  button-direction:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.midnight-ink}"
+    rounded: "{rounded.frame}"
+    size: "35px"
+  button-direction-hover:
+    backgroundColor: "{colors.sky-hover}"
+  button-direction-pressed:
+    backgroundColor: "{colors.sky-pressed}"
+  address-field:
+    backgroundColor: "{colors.raised-navy}"
+    textColor: "{colors.warm-white}"
+    typography: "{typography.body}"
+    rounded: "{rounded.frame}"
+    padding: "5px 8px"
+  workspace-panel:
+    backgroundColor: "{colors.panel-navy}"
+    rounded: "{rounded.frame}"
+    padding: "10px 14px"
+  selected-file-row:
+    backgroundColor: "{colors.row-selection}"
+    textColor: "{colors.warm-white}"
+    typography: "{typography.body}"
+  throughput-plot:
+    backgroundColor: "{colors.raised-navy}"
+    textColor: "{colors.warm-white}"
+    rounded: "{rounded.frame}"
+    height: "53px"
+  transfer-progress:
+    backgroundColor: "{colors.raised-navy}"
+    textColor: "{colors.warm-white}"
+    typography: "{typography.body}"
+    rounded: "{rounded.frame}"
+  modal:
+    backgroundColor: "{colors.panel-navy}"
+    textColor: "{colors.warm-white}"
+    rounded: "{rounded.dialog}"
+---
+
+# Design System: rsync4all
+
+## Overview
+
+**Creative North Star: "The file transfer console"**
+
+The Windows desktop workspace carries the Plan B Foundation reference into a dark file manager. Midnight navy and warm white keep file names and metadata clear. Civic Sky marks focus and available transfer directions. Gold draws the eye to active transfers. [Plan B Foundation branding guide](https://plan-b.foundation/branding/)
+
+Compact controls and flat surfaces put the file lists first. Matching local and remote table layouts make the two sides easy to scan. A narrow direction rail connects them and a persistent strip keeps transfer status in view.
+
+**Key Characteristics**
+
+- Flat navy surfaces with thin borders and softly rounded frames.
+- Matching file tables with plain-language comparison labels.
+- Drawn direction arrows and a live download-rate plot.
+
+## Colors
+
+### Primary
+
+- **Civic Sky** marks available transfer arrows, keyboard focus, and folder outlines. Direction buttons use lighter sky on hover and deeper blue when pressed.
+
+### Secondary
+
+- **Gold** marks active transfer progress and the current download filename, speed, and throughput trace. The progress fill returns to Civic Sky after the transfer, and the speed and trace use Muted Sky when idle.
+- **Match Green** marks `Matches`.
+- **Difference Lilac** marks `Different`.
+- **Conflict Pink** marks `Conflict` and error messages.
+
+### Neutral
+
+- **Midnight Ink** surrounds the workspace and colors the arrow glyph on an enabled direction button.
+- **Panel Navy**, **Header Navy**, and **Row Navy** distinguish containers, table headers, and alternating rows.
+- **Raised Navy** fills address fields, the progress track, and the throughput plot. **Tonal Button** is the neutral fill for routine actions.
+- **Border Blue** outlines panels and controls. **Divider Blue** separates table cells. **Row Selection** tints the full width of the selected row.
+- **Warm White** carries headings, controls, file names, and metadata. **Muted Sky** carries secondary labels, empty states, and `Only here`.
+
+**The Labeled Status Rule.** Pair comparison color with the visible text `Matches`, `Different`, `Only here`, or `Conflict`.
+
+## Typography
+
+Inter is embedded in the Windows application in Regular and SemiBold. Sizes here and in the layout describe the base at 100% Windows scaling.
+
+- **Display** (23 px, 600) gives the `rsync4all` name a clear place in the connection bar.
+- **Title** (19 px, 600) identifies the Local files and Remote files panes.
+- **Body** (15 px, 400) serves table headers and rows, control labels, paths, status and dialogs.
+
+## Layout
+
+The connection controls occupy one row above two equal-width panes. A fixed direction rail separates the panes (98 px, reduced to 83 px when the available workspace width falls below 1000 px). The gaps beside the rail are 5 px. The 128 px transfer strip fills the width below the panes with an 8 px gap above it. Status and progress occupy its left half, with speed and the plot on the right.
+
+Panels use 14 px horizontal and 10 px vertical padding. Controls use 8 px horizontal and 7 px vertical item spacing. Table cells use 6 px horizontal and 5 px vertical padding. Tables scroll independently under fixed headers. Name stretches while Size, Modified, and Sync status use fixed starting widths that the user can resize.
+
+Below 470 px of available pane content width, the metadata columns narrow, `Sync status` becomes `Sync`, and Modified shows the date. Long filenames end in an ellipsis. Hovering or focusing a row with the keyboard reveals its full name and modification timestamp where available. Both panes and directions stay visible at the 860 × 540 px minimum outer window size.
+
+## Elevation & Depth
+
+The workspace uses flat fills and thin outlines to define its levels. Raised Navy distinguishes interactive fields and chart frames within the panels. A dimmed backdrop separates modal prompts from the workspace.
+
+**The Flat Panels Rule.** Use the navy surface fills and thin outlines to define panels. Keep shadows off workspace panels.
+
+## Shapes
+
+Controls and panels share soft corners (8 px). Modal frames use a slightly larger radius (12 px). File rows, headers and cell boundaries are square. Thin outlines and simple geometry carry the icons, with outlined files and folders and filled directional triangles.
+
+## Components
+
+### Buttons
+
+Routine actions such as Connect, Up, Refresh, and Stop use a neutral fill with a thin blue border, soft corners, and a warm-white text label. Hover lightens the fill and the pressed state brings in blue. Keyboard navigation uses a Civic Sky focus indicator. Disabled controls and their labels are subdued.
+
+### Inputs and folder navigation
+
+The Host field and pane path controls use Raised Navy with a blue outline. The local path accepts a full folder path. The remote path displays the current location read-only. Long inactive paths elide from the left and reveal the full path on hover. Each pane groups its Up and Refresh buttons beside the path. Editable inputs show a Civic Sky caret.
+
+### File table and workspace panel
+
+Pane content sits inside a thin outlined navy panel. Tables use a navy header, subdued cell dividers, and alternating rows. Selection spans the full row. Every row starts with a drawn file or folder icon. Folder or module rows open on double-click or keyboard confirmation. The remote module list uses a single `Module` column.
+
+### Transfer direction
+
+The rail centers two labeled square buttons (35 px). Download points left, toward Local files. Upload points right, toward Remote files. An eligible selection gives its direction a Civic Sky fill and a dark triangle. An unavailable direction keeps its label and appears subdued. Available buttons show a tooltip naming the source and destination.
+
+### Transfer strip
+
+The left half puts the operation label next to Stop or Cancel when busy. The filename, status, and percentage bar appear below as applicable. The right half pairs the current download rate with the bytes received and a 53 px line plot of the last 60 seconds. The graph updates from download samples and uses a warm-white trace on hover.
+
+### Modal prompts
+
+Authentication, file replacement confirmation, and rsync details use Panel Navy on a dimmed workspace. Text and controls use the same body style as the surrounding workspace. A password request focuses the masked input on opening. Escape cancels authentication or replacement and closes the details dialog.
+
+## Do's and Don'ts
+
+- **Do** keep the metadata columns and comparison labels aligned across the two file tables.
+- **Do** pair each direction arrow with its action label and make unavailable actions visibly subdued.
+- **Don't** use the Civic Sky fill for routine toolbar actions.
+- **Don't** use comparison color as the sole state indicator.

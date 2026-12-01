@@ -32,6 +32,30 @@ links and junctions encountered during file scanning and copies hard-linked
 files independently. Unix ownership, ACLs, extended attributes, and serving
 daemon modules are unavailable. The build is configured for MSVC on x64.
 
+## Windows desktop app
+
+Open `bin/rsync4all-gui.exe` from the Windows release ZIP. For a local MSVC build,
+enable the desktop target. CMake fetches the pinned Dear ImGui, Clay and ImKit
+sources on first configure.
+
+```powershell
+cmake -S . -B build-gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DRSYNC4ALL_BUILD_GUI=ON
+cmake --build build-gui
+.\build-gui\src\rsync4all-gui.exe
+```
+
+Enter `ssh://user@host` to open the SSH user's home directory, add `/path` for
+an absolute remote path, or enter `rsync://user@host/` to list daemon modules.
+Both forms accept an optional `:port` after the host. SSH uses the Windows
+OpenSSH Client and its host key store. Passwords are requested by the peer and
+are entered for the current operation.
+
+Double-click a directory or module to open it. Select a regular file and use the
+arrow between the panes to transfer it. **Matches** means the name, byte size
+and modification time agree. Select an interrupted file again to resume from
+the partial data retained by rsync. The download graph shows bytes read from
+the peer over the last minute. Uploads require write access on the remote host.
+
 ## Build on Linux with musl
 
 Use CMake, Ninja, Python, and a musl C toolchain. Pass the compiler and the CPU
@@ -66,6 +90,7 @@ version through `-DRSYNC4ALL_VERSION=MAJOR.MINOR.PATCH`.
 
 - `src/` contains the upstream transfer engine and its bundled popt and zlib.
 - `src/win32/` contains the Windows filesystem, pipe, and process adapters.
+- `src/gui/` contains the optional Windows desktop app and the rsync process adapter.
 - `cmake/` contains the platform configuration and build-time header generators.
 - `docs/upstream/` contains the imported upstream manuals and protocol notes.
 - `tests/` contains the native Windows smoke test and upstream header parity check.

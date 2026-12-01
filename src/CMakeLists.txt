@@ -19,7 +19,7 @@ target_compile_definitions(rsync4all PRIVATE
 if(WIN32)
     target_sources(rsync4all PRIVATE
         win32/win32args.c win32/win32compat.c win32/win32dir.c win32/win32fork.c
-        win32/win32io.c win32/win32pipe.c win32/win32proc.c win32/rsync.rc)
+        win32/win32gui.c win32/win32io.c win32/win32pipe.c win32/win32proc.c win32/rsync.rc)
     target_compile_definitions(rsync4all PRIVATE
         _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
     target_compile_options(rsync4all PRIVATE "$<$<COMPILE_LANGUAGE:C>:/utf-8>")
