@@ -1,5 +1,9 @@
+// Copyright (C) 2026 by Plan-B Foundation
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "app.h"
 #include "browse.h"
+#include "identity.h"
 #include "operation.h"
 
 #include "clay.h"
@@ -414,7 +418,7 @@ private:
     void connection_bar(bool busy)
     {
         ImGui::PushFont(heading_font, font_pixels(23));
-        ImGui::TextUnformatted("rsync4all");
+        ImGui::TextUnformatted(project_name);
         ImGui::PopFont();
         ImGui::SameLine(0, 23 * dpi_scale);
         ImGui::AlignTextToFramePadding();
@@ -944,13 +948,16 @@ private:
         constexpr auto title = "Settings";
         if (std::exchange(show_settings_, false))
             ImGui::OpenPopup(title);
-        ImGui::SetNextWindowSize({440 * dpi_scale, 220 * dpi_scale}, ImGuiCond_Appearing);
+        ImGui::SetNextWindowSize({456 * dpi_scale, 316 * dpi_scale}, ImGuiCond_Appearing);
         if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize))
             return;
 
         ImGui::PushFont(heading_font, font_pixels(19));
-        ImGui::TextUnformatted("Appearance");
+        ImGui::TextUnformatted(project_name);
         ImGui::PopFont();
+        ImGui::TextUnformatted(copyright_notice);
+        ImGui::TextUnformatted(version_line);
+        ImGui::SeparatorText("Appearance");
         if (ImGui::BeginTable("Appearance controls", 2, ImGuiTableFlags_SizingStretchProp)) {
             ImGui::TableSetupColumn("Setting", ImGuiTableColumnFlags_WidthFixed,
                 ImGui::CalcTextSize("Font size").x + 20 * dpi_scale);
