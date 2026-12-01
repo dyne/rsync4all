@@ -23,6 +23,8 @@ int SDL_EVDEV_GuessDeviceClass(const unsigned long*, const unsigned long*,
     const unsigned long*, const unsigned long*, const unsigned long*);
 bool SDL_SetKeyboardFocus(SDL_Window*);
 void SDL_SetMouseFocus(SDL_Window*);
+void SDL_ReleaseAutoReleaseKeys();
+void SDL_SendPendingSignalEvents();
 }
 
 namespace {
@@ -98,6 +100,18 @@ FramebufferInput::~FramebufferInput()
 
 void FramebufferInput::poll() const
 {
-    if (active_)
+    if (active_) {
+        SDL_ReleaseAutoReleaseKeys();
         SDL_EVDEV_Poll();
+        SDL_SendPendingSignalEvents();
+    }
+}
+
+bool FramebufferInput::next_event(SDL_Event& event) const
+{
+    // SDL_PollEvent calls the video driver's PumpEvents hook unconditionally.
+    // Dyne's fbdev driver leaves that hook unset, so read the queue directly.
+    if (active_)
+        return SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) > 0;
+    return SDL_PollEvent(&event);
 }

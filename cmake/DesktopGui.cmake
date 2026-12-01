@@ -49,9 +49,11 @@ else()
         find_package(SDL3 3.4 CONFIG REQUIRED COMPONENTS SDL3-static)
         # Dyne's SDL3-static target includes the static X.Org libraries.
         install(DIRECTORY "${TARGET_PREFIX}/share/X11/locale" DESTINATION share/X11)
-        install(DIRECTORY "${TARGET_PREFIX}/share/licenses/"
-            DESTINATION share/doc/rsync4all/sdk
-            FILES_MATCHING PATTERN "SDL3/*" PATTERN "libX*/*" PATTERN "libxcb-*/*")
+        set(sdk_licenses "${TARGET_PREFIX}/share/licenses")
+        file(GLOB x11_licenses "${sdk_licenses}/libX*" "${sdk_licenses}/libxcb-*"
+            "${sdk_licenses}/xtrans-*")
+        install(DIRECTORY "${sdk_licenses}/SDL3" ${x11_licenses}
+            DESTINATION share/doc/rsync4all/sdk)
     endif()
     target_sources(rsync4all-imgui PRIVATE
         "${dear_imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp"
