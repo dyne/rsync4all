@@ -13,6 +13,7 @@ public:
     FramebufferInput& operator=(const FramebufferInput&) = delete;
 
     void poll() const;
+    bool next_event(SDL_Event& event) const;
     bool active() const { return active_; }
 
 private:

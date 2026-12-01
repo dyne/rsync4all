@@ -71,6 +71,14 @@ void run_gui(bool smoke)
         ImGui_ImplSDL3_Shutdown();
         throw std::runtime_error("Could not initialize the SDL3 rendering backend.");
     }
+    struct Shutdown {
+        ~Shutdown()
+        {
+            desktop::stop_app();
+            ImGui_ImplSDLRenderer3_Shutdown();
+            ImGui_ImplSDL3_Shutdown();
+        }
+    } shutdown;
 
     const auto settings = smoke ? std::filesystem::path{} : desktop::preferences_path();
     const auto saved = desktop::load_preferences(settings);
@@ -83,11 +91,13 @@ void run_gui(bool smoke)
     bool done = false;
     int frames = 0;
     while (!done) {
+        SDL_Event event;
 #ifdef __linux__
         framebuffer.poll();
-#endif
-        SDL_Event event;
+        while (framebuffer.next_event(event)) {
+#else
         while (SDL_PollEvent(&event)) {
+#endif
             ImGui_ImplSDL3_ProcessEvent(&event);
             if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                 done = true;
@@ -123,11 +133,8 @@ void run_gui(bool smoke)
             break;
         SDL_Delay(16);
     }
-    desktop::stop_app();
     if (!smoke && preferences != saved && !desktop::save_preferences(settings, preferences))
         std::fputs("Could not save your appearance settings.\n", stderr);
-    ImGui_ImplSDLRenderer3_Shutdown();
-    ImGui_ImplSDL3_Shutdown();
     if (smoke) {
         if (frames != 3)
             throw std::runtime_error("The window closed before the smoke test completed.");
