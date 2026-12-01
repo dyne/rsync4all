@@ -47,8 +47,10 @@ cmake --build build-gui
 Enter `ssh://user@host` to open the SSH user's home directory, add `/path` for
 an absolute remote path, or enter `rsync://user@host/` to list daemon modules.
 Both forms accept an optional `:port` after the host. SSH uses the Windows
-OpenSSH Client and its host key store. Passwords are requested by the peer and
-are entered for the current operation.
+OpenSSH Client and its host key store. After a successful operation, the app
+reuses the SSH account or rsync daemon password for the same connection
+settings until the app closes. Passwords stay in memory. The app asks again
+if the server rejects a remembered password.
 
 Double-click a directory or module to open it. Select a regular file and use the
 arrow between the panes to transfer it. **Matches** means the name, byte size

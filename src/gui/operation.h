@@ -2,6 +2,8 @@
 
 #include "browse.h"
 
+#include <compare>
+#include <map>
 #include <mutex>
 #include <thread>
 
@@ -47,17 +49,25 @@ public:
     void cancel();
 
 private:
+    struct PasswordKey {
+        Transport transport;
+        std::string authority, port, ssh_prompt;
+        auto operator<=>(const PasswordKey&) const = default;
+    };
+
     struct Answer {
         bool accepted;
         std::string secret;
     };
 
     std::optional<Answer> take_answer();
-    Result run(const Request& request, std::stop_token stop);
+    Result run(const Request& request, std::stop_token stop, bool& retry_password);
     mutable std::mutex mutex_;
     OperationState state_;
     std::optional<Answer> answer_;
     std::optional<Result> result_;
+    // Only the worker accesses passwords while a child is running.
+    std::map<PasswordKey, std::string> passwords_;
     std::jthread worker_;
 };
 
