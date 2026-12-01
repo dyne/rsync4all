@@ -3,8 +3,13 @@
 
 #include "browse.h"
 
+#ifdef _WIN32
 #include <windows.h>
 #include <shlobj.h>
+#else
+#include <sys/stat.h>
+#include <cstdlib>
+#endif
 
 #include <algorithm>
 #include <charconv>
@@ -14,6 +19,7 @@
 namespace desktop {
 namespace fs = std::filesystem;
 
+#ifdef _WIN32
 std::string utf8(std::wstring_view text)
 {
     if (text.empty())
@@ -65,6 +71,38 @@ fs::path initial_directory()
             return directory;
     }
     return fs::current_path();
+}
+#else
+fs::path initial_directory()
+{
+    if (const char* home = std::getenv("HOME"); home && *home) {
+        std::error_code error;
+        const auto downloads = fs::path(home) / "Downloads";
+        if (fs::is_directory(downloads, error))
+            return downloads;
+        if (fs::is_directory(home, error))
+            return home;
+    }
+    return fs::current_path();
+}
+#endif
+
+std::string path_text(const fs::path& path)
+{
+#ifdef _WIN32
+    return utf8(path.native());
+#else
+    return path.native();
+#endif
+}
+
+fs::path path_from_text(std::string_view text)
+{
+#ifdef _WIN32
+    return fs::path(wide(text));
+#else
+    return fs::path(text);
+#endif
 }
 
 /// Escape only components subject to rsync's wildcard expansion.
@@ -191,7 +229,8 @@ std::vector<Entry> list_local(const fs::path& directory)
 {
     std::vector<Entry> entries;
     for (const auto& item : fs::directory_iterator(directory)) {
-        Entry entry{utf8(item.path().filename().native()), Kind::other};
+        Entry entry{path_text(item.path().filename()), Kind::other};
+#ifdef _WIN32
         WIN32_FILE_ATTRIBUTE_DATA data{};
         if (GetFileAttributesExW(item.path().c_str(), GetFileExInfoStandard, &data)
             && !(data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
@@ -203,6 +242,18 @@ std::vector<Entry> list_local(const fs::path& directory)
             entry.kind = data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ? Kind::directory : Kind::file;
             entry.size = (std::uint64_t{data.nFileSizeHigh} << 32) | data.nFileSizeLow;
         }
+#else
+        struct stat data{};
+        if (lstat(item.path().c_str(), &data) == 0) {
+            entry.modified = std::chrono::sys_seconds(std::chrono::seconds(data.st_mtime));
+            if (S_ISDIR(data.st_mode))
+                entry.kind = Kind::directory;
+            else if (S_ISREG(data.st_mode)) {
+                entry.kind = Kind::file;
+                entry.size = static_cast<std::uint64_t>(data.st_size);
+            }
+        }
+#endif
         entries.push_back(std::move(entry));
     }
     sort_entries(entries);
@@ -275,8 +326,9 @@ std::vector<Entry> list_remote(std::string_view output, bool modules)
     return entries;
 }
 
-bool windows_filename(std::string_view name)
+bool local_filename(std::string_view name)
 {
+#ifdef _WIN32
     if (name.empty() || name.ends_with('.') || name.ends_with(' ')
         || name.find_first_of("\\/:*?\"<>|") != name.npos
         || std::ranges::any_of(name, [](unsigned char c) { return c < 32; }))
@@ -297,6 +349,10 @@ bool windows_filename(std::string_view name)
     } catch (const std::runtime_error&) {
         return false;
     }
+#else
+    return !name.empty() && name != "." && name != ".."
+        && name.find('/') == name.npos && name.find('\0') == name.npos;
+#endif
 }
 
 } // namespace desktop

@@ -19,9 +19,7 @@
  */
 
 #include "rsync.h"
-#ifdef _WIN32
-#include "win32/win32gui.h"
-#endif
+#include "desktop.h"
 #include "itypes.h"
 #include "ifuncs.h"
 
@@ -461,10 +459,7 @@ void auth_client(int fd, const char *user, const char *challenge)
 		 *
 		 * OpenBSD has a readpassphrase() that might be more suitable.
 		 */
-#ifdef _WIN32
-		win32_gui_password_prompt();
-#endif
-		pass = getpass("Password: ");
+		pass = desktop_password();
 	}
 
 	if (!pass)

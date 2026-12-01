@@ -1,8 +1,8 @@
 # rsync4all
 
-rsync4all builds upstream rsync 3.5.2 for native Windows and static Linux. It uses
-the same transfer protocol. The default remote shell is `ssh`, and the command
-on the remote host is `rsync`.
+rsync4all builds upstream rsync 3.5.2 for Windows, Linux, and macOS. It uses the
+same transfer protocol. The default remote shell is `ssh`, and the command on
+the remote host is `rsync`.
 
 ## Build on Windows
 
@@ -32,12 +32,14 @@ links and junctions encountered during file scanning and copies hard-linked
 files independently. Unix ownership, ACLs, extended attributes, and serving
 daemon modules are unavailable. The build is configured for MSVC on x64.
 
-## Windows desktop app
+## Desktop app
 
-Open `bin/rsync4all-gui.exe` from the Windows release ZIP. For a local MSVC build,
-enable the desktop target. CMake fetches the pinned Dear ImGui, Clay and ImKit
-sources on first configure.
+Open `bin/rsync4all-gui.exe` from the Windows release ZIP or
+`bin/rsync4all-gui` from a Linux GUI or macOS release tarball. Keep the companion
+`rsync4all` executable in the same `bin` directory. CMake fetches the pinned
+Dear ImGui, Clay, and ImKit sources when you enable the desktop target.
 
+For a local MSVC build:
 ```powershell
 cmake -S . -B build-gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DRSYNC4ALL_BUILD_GUI=ON
 cmake --build build-gui
@@ -46,16 +48,15 @@ cmake --build build-gui
 
 Enter `ssh://user@host` to open the SSH user's home directory, add `/path` for
 an absolute remote path, or enter `rsync://user@host/` to list daemon modules.
-Both forms accept an optional `:port` after the host. SSH uses the Windows
-OpenSSH Client and its host key store. After a successful operation, the app
+Both forms accept an optional `:port` after the host. SSH uses the system
+OpenSSH client and its host key store. After a successful operation, the app
 reuses the SSH account or rsync daemon password for the same connection
 settings until the app closes. Passwords stay in memory. The app asks again
 if the server rejects a remembered password.
 
 Open **Settings** to change the font size or choose **System**, **Light**, or
-**Dark**. System follows the Windows app theme. Appearance changes take effect
-immediately and are saved to `%LOCALAPPDATA%\rsync4all\settings.ini` when the
-app closes.
+**Dark**. System follows the desktop theme when the platform exposes it.
+Appearance changes take effect immediately and are saved when the app closes.
 
 Double-click a directory or module to open it. Select a regular file and use the
 arrow between the panes to transfer it. **Matches** means the name, byte size
@@ -81,19 +82,54 @@ cmake --build build
 ./build/src/rsync4all --version
 ```
 
+For the GUI, install the Dyne musl v2.14.0 SDK and use its SDL3 CMake package.
+With the SDK under `/opt/dyne`:
+
+```sh
+cmake -S . -B build-gui -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=/opt/dyne/gcc-musl/settings.cmake \
+  -DARCH=x86_64-linux-musl -DFORCE_STATIC=ON -DCCACHE=OFF \
+  -DRSYNC4ALL_BUILD_GUI=ON
+cmake --build build-gui
+cmake --install build-gui --prefix out-gui
+SDL_VIDEO_DRIVER=x11 ./out-gui/bin/rsync4all-gui
+```
+
+The X11 driver works with X.Org or XWayland. On a dedicated console with
+access to `/dev/fb0`, select direct framebuffer output with
+`SDL_VIDEO_DRIVER=fbdev ./out-gui/bin/rsync4all-gui`. Dyne's framebuffer driver
+provides display output. See the [Dyne SDL3 documentation](https://github.com/dyne/musl/blob/v2.14.0/docs/sdl3.md)
+for its input requirements and supported pixel formats.
+
+## Build on macOS
+
+Use the Xcode command line tools, CMake, Ninja, and Python 3.8 or later. The
+desktop build downloads and statically links SDL3. CI targets macOS 15 or
+later on Apple Silicon and Intel.
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DRSYNC4ALL_BUILD_GUI=ON
+cmake --build build
+cmake --install build --prefix out
+./out/bin/rsync4all --version
+./out/bin/rsync4all-gui
+```
+
 ## CI versions and releases
 
-GitHub Actions builds Windows x64 and all four Dyne musl targets (`x86_64`,
-`arm_64`, `arm_hf`, and `riscv_64`). The Linux jobs verify that their binaries
-have no ELF interpreter or shared-library requirements. Each build uploads an
-artifact with its executable and license.
+GitHub Actions builds Windows x64, macOS arm64 and x86_64, and the four Dyne musl
+targets (`x86_64`, `arm_64`, `arm_hf`, and `riscv_64`). The Linux jobs check
+that both executables are fully static. Linux x86_64 runs a native transfer and
+renders the GUI under Xvfb. Both macOS runners test a native transfer and render
+through Cocoa. Each build uploads its packages as workflow artifacts.
 
 On `main`, `ietf-tools/semver-action` derives the project version from
 Conventional Commits since the previous `vMAJOR.MINOR.PATCH` tag. CMake embeds
 that version in the binaries. After all platform builds pass, the workflow
-pushes the new tag and publishes a GitHub Release with the Windows ZIP and
-four Linux tarballs. Pushed version tags also trigger the build and release
-when their commits are in `main` history.
+pushes the new tag and publishes the Windows ZIP, separate Linux CLI and GUI
+tarballs for each architecture, and two macOS tarballs containing both
+executables. Pushed version tags also trigger the build and release when their
+commits are in `main` history.
 
 Local builds report the upstream version by default and accept a project
 version through `-DRSYNC4ALL_VERSION=MAJOR.MINOR.PATCH`.
@@ -102,10 +138,10 @@ version through `-DRSYNC4ALL_VERSION=MAJOR.MINOR.PATCH`.
 
 - `src/` contains the upstream transfer engine and its bundled popt and zlib.
 - `src/win32/` contains the Windows filesystem, pipe, and process adapters.
-- `src/gui/` contains the optional Windows desktop app and the rsync process adapter.
+- `src/gui/` contains the desktop UI and the platform process adapters.
 - `cmake/` contains the platform configuration and build-time header generators.
 - `docs/upstream/` contains the imported upstream manuals and protocol notes.
-- `tests/` contains the native Windows smoke test and upstream header parity check.
+- `tests/` contains the native smoke tests and upstream header parity check.
 
 The [upstream guide](docs/UPSTREAM.md) records the source baseline and the
 backport procedure. The Windows adapters and Python header generator are

@@ -3,7 +3,7 @@
 
 add_executable(rsync4all
     access.c acls.c authenticate.c backup.c batch.c checksum.c chmod.c cleanup.c
-    clientname.c clientserver.c compat.c connection.c delete.c exclude.c fileio.c
+    clientname.c clientserver.c compat.c connection.c delete.c desktop.c exclude.c fileio.c
     flist.c generator.c hashtable.c hlink.c io.c loadparm.c log.c main.c match.c
     niceness.c options.c params.c progress.c receiver.c rsync.c sender.c socket.c
     syscall.c token.c uidlist.c usage.c util1.c util2.c xattrs.c
@@ -31,8 +31,10 @@ if(WIN32)
 else()
     target_sources(rsync4all PRIVATE pipe.c)
     target_link_libraries(rsync4all PRIVATE m)
-    target_link_options(rsync4all PRIVATE -static)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_link_options(rsync4all PRIVATE -static)
+    endif()
 endif()
 
-install(TARGETS rsync4all RUNTIME DESTINATION bin)
-install(FILES "${PROJECT_SOURCE_DIR}/COPYING" DESTINATION share/doc/rsync4all)
+install(TARGETS rsync4all RUNTIME DESTINATION bin COMPONENT cli)
+install(FILES "${PROJECT_SOURCE_DIR}/COPYING" DESTINATION share/doc/rsync4all COMPONENT cli)

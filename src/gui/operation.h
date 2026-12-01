@@ -5,6 +5,7 @@
 
 #include "browse.h"
 
+#include <atomic>
 #include <compare>
 #include <map>
 #include <mutex>
@@ -64,17 +65,22 @@ private:
     };
 
     std::optional<Answer> take_answer();
-    Result run(const Request& request, std::stop_token stop, bool& retry_password);
+    Result run(const Request& request, bool& retry_password);
     mutable std::mutex mutex_;
     OperationState state_;
     std::optional<Answer> answer_;
     std::optional<Result> result_;
     // Only the worker accesses passwords while a child is running.
     std::map<PasswordKey, std::string> passwords_;
-    std::jthread worker_;
+    std::atomic_bool stop_requested_ = false;
+    std::thread worker_;
 };
 
 /// Handle the OpenSSH askpass subprocess invocation of the desktop executable.
+#ifdef _WIN32
 std::optional<int> serve_ssh_prompt();
+#else
+std::optional<int> serve_ssh_prompt(int argc, char** argv);
+#endif
 
 } // namespace desktop

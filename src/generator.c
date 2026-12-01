@@ -21,9 +21,7 @@
  */
 
 #include "rsync.h"
-#ifdef _WIN32
-#include "win32/win32gui.h"
-#endif
+#include "desktop.h"
 #include "inums.h"
 #include "ifuncs.h"
 
@@ -1363,10 +1361,8 @@ static void list_file_entry(struct file_struct *f)
 		return;
 	}
 
-#ifdef _WIN32
-	if (win32_gui_listing(f))
+	if (desktop_listing(f))
 		return;
-#endif
 
 	/* TODO: indicate '+' if the entry has an ACL. */
 

@@ -8,7 +8,11 @@
 
 namespace desktop {
 
+#ifdef _WIN32
 inline constexpr wchar_t window_title[] = L"Rsync4All by Plan-B.foundation";
+#else
+inline constexpr char window_title[] = "Rsync4All by Plan-B.foundation";
+#endif
 inline constexpr char project_name[] = "Rsync4All";
 inline constexpr char copyright_notice[] = "Copyright (C) 2026 by Plan-B Foundation";
 

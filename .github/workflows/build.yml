@@ -105,16 +105,16 @@ jobs:
       matrix:
         include:
           - target: x86_64
-            cpu: x86_64
+            tuple: x86_64-linux-musl
             machine: Advanced Micro Devices X86-64
           - target: arm_64
-            cpu: aarch64
+            tuple: aarch64-linux-musl
             machine: AArch64
           - target: arm_hf
-            cpu: arm
+            tuple: arm-linux-musleabihf
             machine: ARM
           - target: riscv_64
-            cpu: riscv64
+            tuple: riscv64-linux-musl
             machine: RISC-V
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
@@ -126,60 +126,112 @@ jobs:
         uses: dyne/musl-action@fe1d1871b096824ddb7aa158f68dd63dabdc9586
         with:
           target_arch: ${{ matrix.target }}
-          version: v2.11.1
-      - name: Build and verify static linking
+          version: v2.14.0
+      - name: Build and verify the static CLI and GUI
         env:
           CC: ${{ steps.musl.outputs.CC }}
-          TARGET_CPU: ${{ matrix.cpu }}
+          TARGET_TUPLE: ${{ matrix.tuple }}
+          TARGET_ARCH: ${{ matrix.target }}
           ELF_MACHINE: ${{ matrix.machine }}
           PROJECT_VERSION: ${{ needs.version.outputs.version }}
           LC_ALL: C
         run: |
-          launcher=()
+          use_ccache=OFF
           if command -v ccache >/dev/null; then
-            launcher=(-DCMAKE_C_COMPILER_LAUNCHER=ccache)
+            use_ccache=ON
           fi
+          sdk=$(dirname "$(dirname "$CC")")
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TOOLCHAIN_FILE=cmake/LinuxStatic.cmake \
-            -DCMAKE_SYSTEM_PROCESSOR="$TARGET_CPU" -DCMAKE_C_COMPILER="$CC" \
-            -DRSYNC4ALL_VERSION="$PROJECT_VERSION" "${launcher[@]}"
+            -DCMAKE_TOOLCHAIN_FILE="$sdk/settings.cmake" -DARCH="$TARGET_TUPLE" \
+            -DTOOLCHAIN_PREFIX="$sdk" -DTARGET_PREFIX="${sdk%/gcc-musl}/$TARGET_TUPLE" \
+            -DFORCE_STATIC=ON -DCCACHE="$use_ccache" -DRSYNC4ALL_BUILD_GUI=ON \
+            -DRSYNC4ALL_VERSION="$PROJECT_VERSION"
           cmake --build build --parallel
-          cmake --install build --prefix out
-          readelf -hW -lW -dW out/bin/rsync4all > build/elf.txt
-          cat build/elf.txt
-          machine=$(awk '/Machine:/{sub(/.*Machine:[[:space:]]*/, ""); print}' build/elf.txt)
-          if [[ "$machine" != "$ELF_MACHINE" ]] || grep -Eq 'INTERP|\(NEEDED\)' build/elf.txt; then
-            echo 'Expected a fully static ELF for the requested target' >&2
-            exit 1
-          fi
-          if [[ "$TARGET_CPU" == arm ]]; then
-            grep -Fq 'hard-float ABI' build/elf.txt
-          fi
-      - name: Test a native static transfer
+          cmake --install build --prefix out-cli --component cli
+          cmake --install build --prefix out-gui
+          for binary in out-cli/bin/rsync4all out-gui/bin/rsync4all-gui; do
+            readelf -hW -lW -dW "$binary" > build/elf.txt
+            machine=$(awk '/Machine:/{sub(/.*Machine:[[:space:]]*/, ""); print}' build/elf.txt)
+            if [[ "$machine" != "$ELF_MACHINE" ]] || grep -Eq 'INTERP|\(NEEDED\)' build/elf.txt; then
+              echo "Expected a fully static $ELF_MACHINE ELF at $binary" >&2
+              exit 1
+            fi
+            if [[ "$TARGET_ARCH" == arm_hf ]]; then
+              grep -Fq 'hard-float ABI' build/elf.txt
+            fi
+          done
+      - name: Test the native CLI and X11 GUI
         if: matrix.target == 'x86_64'
         env:
           PROJECT_VERSION: ${{ needs.version.outputs.version }}
         run: |
-          binary="$PWD/out/bin/rsync4all"
-          "$binary" --version | grep -F "rsync4all  version ${PROJECT_VERSION:-3.5.2}  protocol version"
-          mkdir -p build/smoke/source build/smoke/destination
-          printf 'static Linux transfer\n' > build/smoke/source/file.txt
-          "$binary" -rtz build/smoke/source/ build/smoke/destination/
-          cmp build/smoke/source/file.txt build/smoke/destination/file.txt
-      - name: Package executable with its Linux permissions
+          python3 tests/unix_smoke.py out-gui/bin/rsync4all "$PROJECT_VERSION"
+          out-gui/bin/rsync4all-gui --video-drivers > build/video-drivers.txt
+          grep -Fx x11 build/video-drivers.txt
+          grep -Fx fbdev build/video-drivers.txt
+          SDL_VIDEO_DRIVER=x11 xvfb-run -a out-gui/bin/rsync4all-gui --smoke-test
+      - name: Package CLI and GUI
         env:
           TARGET_ARCH: ${{ matrix.target }}
-        run: tar -czf "rsync4all-$BUILD_LABEL-linux-$TARGET_ARCH.tar.gz" -C out .
+        run: |
+          tar -czf "rsync4all-$BUILD_LABEL-linux-$TARGET_ARCH.tar.gz" -C out-cli .
+          tar -czf "rsync4all-$BUILD_LABEL-linux-$TARGET_ARCH-gui.tar.gz" -C out-gui .
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}
           path: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}.tar.gz
           if-no-files-found: error
           overwrite: true
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}-gui
+          path: rsync4all-${{ env.BUILD_LABEL }}-linux-${{ matrix.target }}-gui.tar.gz
+          if-no-files-found: error
+          overwrite: true
+
+  macos:
+    name: macOS ${{ matrix.arch }}
+    needs: version
+    if: github.ref_type != 'tag' || needs.version.outputs.tag != ''
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    env:
+      BUILD_LABEL: ${{ needs.version.outputs.tag || github.sha }}
+      PROJECT_VERSION: ${{ needs.version.outputs.version }}
+      TARGET_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - name: Build, test, and package the macOS CLI and GUI
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="$TARGET_ARCH" -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DRSYNC4ALL_BUILD_GUI=ON -DRSYNC4ALL_VERSION="$PROJECT_VERSION"
+          cmake --build build --parallel 3
+          cmake --install build --prefix out
+          for binary in out/bin/rsync4all out/bin/rsync4all-gui; do
+            test "$(lipo -archs "$binary")" = "$TARGET_ARCH"
+            otool -L "$binary"
+          done
+          python3 tests/unix_smoke.py out/bin/rsync4all "$PROJECT_VERSION"
+          SDL_VIDEO_DRIVER=cocoa out/bin/rsync4all-gui --smoke-test
+          tar -czf "rsync4all-$BUILD_LABEL-macos-$TARGET_ARCH.tar.gz" -C out .
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rsync4all-${{ env.BUILD_LABEL }}-macos-${{ matrix.arch }}
+          path: rsync4all-${{ env.BUILD_LABEL }}-macos-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          overwrite: true
 
   release:
     name: Publish GitHub Release
-    needs: [version, windows, linux]
+    needs: [version, windows, linux, macos]
     if: needs.version.outputs.tag != '' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     runs-on: ubuntu-24.04
     concurrency:
@@ -228,6 +280,10 @@ jobs:
           assets=("packages/rsync4all-$VERSION_TAG-windows-x64.zip")
           for target in x86_64 arm_64 arm_hf riscv_64; do
             assets+=("packages/rsync4all-$VERSION_TAG-linux-$target.tar.gz")
+            assets+=("packages/rsync4all-$VERSION_TAG-linux-$target-gui.tar.gz")
+          done
+          for target in arm64 x86_64; do
+            assets+=("packages/rsync4all-$VERSION_TAG-macos-$target.tar.gz")
           done
           for asset in "${assets[@]}"; do
             if [[ ! -s "$asset" ]]; then
