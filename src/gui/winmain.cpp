@@ -9,6 +9,7 @@
 #include <d3d11.h>
 #include <dwmapi.h>
 #include <wrl/client.h>
+#include <wrl/wrappers/corewrappers.h>
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 
@@ -16,11 +17,25 @@ namespace {
 
 using Microsoft::WRL::ComPtr;
 constexpr auto class_name = L"rsync4all-desktop";
+bool system_theme_changed = true;
+
+void apply_window_theme(HWND window, bool dark)
+{
+    const BOOL dark_frame = dark ? TRUE : FALSE;
+    const COLORREF caption = dark ? RGB(3, 11, 32) : RGB(241, 244, 248);
+    const COLORREF text = dark ? RGB(255, 254, 250) : RGB(16, 37, 66);
+    DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark_frame, sizeof dark_frame);
+    DwmSetWindowAttribute(window, DWMWA_CAPTION_COLOR, &caption, sizeof caption);
+    DwmSetWindowAttribute(window, DWMWA_TEXT_COLOR, &text, sizeof text);
+}
 
 LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
     if (ImGui_ImplWin32_WndProcHandler(window, message, wparam, lparam))
         return 1;
+    if (message == WM_SETTINGCHANGE || message == WM_THEMECHANGED
+        || (message == WM_ACTIVATEAPP && wparam))
+        system_theme_changed = true;
     if (message == WM_GETMINMAXINFO) {
         const auto info = reinterpret_cast<MINMAXINFO*>(lparam);
         const auto dpi = GetDpiForWindow(window);
@@ -81,7 +96,8 @@ public:
 
     void render()
     {
-        constexpr float clear[] = {3.f / 255, 11.f / 255, 32.f / 255, 1.f};
+        const auto canvas = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
+        const float clear[] = {canvas.x, canvas.y, canvas.z, 1.f};
         context_->OMSetRenderTargets(1, target_.GetAddressOf(), nullptr);
         context_->ClearRenderTargetView(target_.Get(), clear);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
@@ -123,6 +139,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
         return *result;
 
     ImGui_ImplWin32_EnableDpiAwareness();
+    const Microsoft::WRL::Wrappers::RoInitializeWrapper apartment(RO_INIT_SINGLETHREADED);
+    const auto settings_file = desktop::preferences_path();
+    const auto saved_preferences = desktop::load_preferences(settings_file);
+    auto preferences = saved_preferences;
     const auto dpi = GetDpiForSystem();
     const WNDCLASSEXW wc{sizeof wc, CS_CLASSDC, window_proc, 0, 0, instance,
         LoadIconW(nullptr, IDI_APPLICATION), LoadCursorW(nullptr, IDC_ARROW), nullptr, nullptr,
@@ -141,10 +161,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
         UnregisterClassW(class_name, instance);
         return 1;
     }
-    constexpr DWORD dark_mode = 20;
-    constexpr BOOL enabled = TRUE;
-    DwmSetWindowAttribute(window, dark_mode, &enabled, sizeof enabled);
-
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     desktop::load_fonts();
@@ -154,10 +170,31 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
     io.LogFilename = nullptr;
     ImGui_ImplWin32_Init(window);
     ImGui_ImplDX11_Init(renderer.device(), renderer.context());
-    desktop::start_app(desktop::initial_directory());
-    ShowWindow(window, show);
+    desktop::start_app(desktop::initial_directory(), preferences);
 
     float scale = 0;
+    int font_size = 0;
+    bool dark = false;
+    bool system_dark = false;
+    const auto refresh_theme = [&] {
+        if (preferences.theme == desktop::ThemeMode::system && system_theme_changed) {
+            system_dark = desktop::system_dark_theme();
+            system_theme_changed = false;
+        }
+        const auto next_scale = GetDpiForWindow(window) / 96.f;
+        const bool next_dark = desktop::dark_theme(preferences.theme, system_dark);
+        if (next_scale > 0 && (next_scale != scale || next_dark != dark
+                || preferences.font_size != font_size)) {
+            scale = next_scale;
+            font_size = preferences.font_size;
+            dark = next_dark;
+            desktop::apply_theme(scale, font_size, dark);
+            apply_window_theme(window, dark);
+        }
+    };
+    refresh_theme();
+    ShowWindow(window, show);
+
     bool done = false;
     while (!done) {
         MSG message;
@@ -175,11 +212,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
             Sleep(16);
             continue;
         }
-        const auto next_scale = GetDpiForWindow(window) / 96.f;
-        if (next_scale > 0 && next_scale != scale) {
-            scale = next_scale;
-            desktop::apply_theme(scale);
-        }
+        refresh_theme();
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
@@ -189,6 +222,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
     }
 
     desktop::stop_app();
+    if (preferences != saved_preferences && !desktop::save_preferences(settings_file, preferences))
+        MessageBoxW(nullptr, L"Could not save your appearance settings.", L"rsync4all", MB_OK | MB_ICONWARNING);
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();

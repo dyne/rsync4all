@@ -30,6 +30,7 @@ Windows x64 is the first release target for the native desktop app. The existing
 - Resume interrupted downloads and uploads when the destination retains partial data and allows the transfer to continue.
 - Use rsync's delta transfer for eligible updates so that existing destination data can be reused and only the differences need to be sent.
 - Show the current download speed and a moving graph of the recent rate while a download is in progress.
+- Let users change the desktop font size and choose Light, Dark, or the Windows app theme.
 - Open decisions include how to determine when two files match, how the GUI integrates with the rsync4all engine, and which windowing and rendering backends it uses.
 
 ## Brand Commitments
