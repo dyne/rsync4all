@@ -123,10 +123,11 @@ jobs:
         run: python3 tests/header_parity.py
       - name: Set up the Dyne musl toolchain
         id: musl
-        uses: dyne/musl-action@fe1d1871b096824ddb7aa158f68dd63dabdc9586
+        uses: dyne/musl-action@abc4ba007dfe8305b78ca772445db4418090e64f
         with:
           target_arch: ${{ matrix.target }}
           version: v2.14.0
+          profile: static-x11
       - name: Build and verify the static CLI and GUI
         env:
           CC: ${{ steps.musl.outputs.CC }}
