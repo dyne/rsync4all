@@ -22,9 +22,7 @@
 
 #include "rsync.h"
 #include "inums.h"
-#ifdef _WIN32
-#include "win32/win32gui.h"
-#endif
+#include "desktop.h"
 
 extern int am_server;
 extern int flist_eof;
@@ -118,10 +116,8 @@ static void rprint_progress(OFF_T ofs, OFF_T size, struct timeval *now, int is_l
 
 	output_needs_newline = 0;
 	pct = ofs == size ? 100 : (int) (100.0 * ofs / size);
-#ifdef _WIN32
-	if (win32_gui_progress(pct))
+	if (desktop_progress(pct))
 		return;
-#endif
 	/* Keep progress rates scaled while byte counts retain the level-1 default. */
 	rate_human_level = human_readable == 1 ? 2 : human_readable;
 	rate_str = rate >= INT64_MAX ? ">MAX "

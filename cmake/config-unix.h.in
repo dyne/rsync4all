@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-/* rsync feature configuration for Linux with bundled popt and zlib. */
+/* rsync feature configuration for Unix with bundled popt and zlib. */
 #ifndef RSYNC_CONFIG_H
 #define RSYNC_CONFIG_H
 
@@ -12,7 +12,7 @@
 #define RSYNCD_SYSCONF "/etc/rsyncd.conf"
 #define POPT_SYSCONFDIR "/etc"
 #define NOBODY_USER "nobody"
-#define NOBODY_GROUP "nogroup"
+#define NOBODY_GROUP "@NOBODY_GROUP@"
 
 #define STDC_HEADERS 1
 #define HAVE_ALLOCA_H 1
@@ -24,7 +24,6 @@
 #define HAVE_GRP_H 1
 #define HAVE_INTTYPES_H 1
 #define HAVE_LIMITS_H 1
-#define HAVE_LINUX_FALLOC_H 1
 #define HAVE_LOCALE_H 1
 #define HAVE_NETDB_H 1
 #define HAVE_NETINET_IN_SYSTM_H 1
@@ -55,9 +54,6 @@
 #define HAVE_CHOWN 1
 #define HAVE_DIRFD 1
 #define HAVE_ERRNO_DECL 1
-#define HAVE_FALLOCATE 1
-#define HAVE_FALLOC_FL_PUNCH_HOLE 1
-#define HAVE_FALLOC_FL_ZERO_RANGE 1
 #define HAVE_FCHMOD 1
 #define HAVE_FDOPENDIR 1
 #define HAVE_FTRUNCATE 1
@@ -81,9 +77,7 @@
 #define HAVE_LUTIMES 1
 #define HAVE_MEMMOVE 1
 #define HAVE_MKFIFO 1
-#define HAVE_MKFIFOAT 1
 #define HAVE_MKNOD 1
-#define HAVE_MKNODAT 1
 #define HAVE_MKTIME 1
 #define HAVE_NANOSLEEP 1
 #define HAVE_POLL 1
@@ -127,7 +121,6 @@
 #define HAVE_SOCKADDR_IN6_SCOPE_ID 1
 #define HAVE_STRUCT_ADDRINFO 1
 #define HAVE_STRUCT_SOCKADDR_STORAGE 1
-#define HAVE_STRUCT_STAT_ST_MTIM_TV_NSEC 1
 #define HAVE_STRUCT_STAT_ST_RDEV 1
 #define HAVE_STRUCT_UTIMBUF 1
 #define HAVE_VA_COPY 1
@@ -150,7 +143,6 @@
 #define CONFIG_LOCALE 1
 #define GETPGRP_VOID 1
 #define INET6 1
-#define MAJOR_IN_SYSMACROS 1
 #define CAN_HARDLINK_SPECIAL 1
 #define CAN_HARDLINK_SYMLINK 1
 #define SIGNED_CHAR_OK 1
@@ -161,11 +153,27 @@
 #cmakedefine HAVE_STRLCAT 1
 #cmakedefine HAVE_STRLCPY 1
 #cmakedefine HAVE_SYS_XATTR_H 1
+#cmakedefine HAVE_OSX_XATTRS 1
 #cmakedefine WORDS_BIGENDIAN 1
 #cmakedefine SUPPORT_XATTRS 1
+#cmakedefine HAVE_LINUX_ABI 1
+#ifdef HAVE_LINUX_ABI
+#define HAVE_LINUX_FALLOC_H 1
+#define HAVE_FALLOCATE 1
+#define HAVE_FALLOC_FL_PUNCH_HOLE 1
+#define HAVE_FALLOC_FL_ZERO_RANGE 1
+#define HAVE_MKFIFOAT 1
+#define HAVE_MKNODAT 1
+#define HAVE_STRUCT_STAT_ST_MTIM_TV_NSEC 1
+#define MAJOR_IN_SYSMACROS 1
 #ifdef SUPPORT_XATTRS
 #define HAVE_LINUX_XATTRS 1
 #define NO_SYMLINK_USER_XATTRS 1
+#endif
+#else
+#define HAVE_STRUCT_STAT_ST_MTIMESPEC_TV_NSEC 1
+#cmakedefine HAVE_MKFIFOAT 1
+#cmakedefine HAVE_MKNODAT 1
 #endif
 
 #endif /* RSYNC_CONFIG_H */

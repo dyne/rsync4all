@@ -38,9 +38,13 @@ std::string parent_remote(std::string_view directory);
 std::vector<Entry> list_local(const std::filesystem::path& directory);
 std::vector<Entry> list_remote(std::string_view output, bool modules);
 std::filesystem::path initial_directory();
+std::string path_text(const std::filesystem::path& path);
+std::filesystem::path path_from_text(std::string_view text);
+bool local_filename(std::string_view name);
+#ifdef _WIN32
 std::string utf8(std::wstring_view text);
 std::wstring wide(std::string_view text);
 std::wstring exe_path();
-bool windows_filename(std::string_view name);
+#endif
 
 } // namespace desktop

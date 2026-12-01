@@ -30,6 +30,8 @@ Preferences load_preferences(const std::filesystem::path& path);
 bool save_preferences(const std::filesystem::path& path, const Preferences& preferences);
 
 /// Read Windows' current app palette on the initialized UI thread.
+#ifdef _WIN32
 bool system_dark_theme();
+#endif
 
 } // namespace desktop

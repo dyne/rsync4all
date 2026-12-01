@@ -23,12 +23,41 @@ FetchContent_MakeAvailable(dear_imgui clay imkit)
 
 add_library(rsync4all-imgui STATIC)
 foreach(filename imgui.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp
-        backends/imgui_impl_win32.cpp backends/imgui_impl_dx11.cpp
         misc/cpp/imgui_stdlib.cpp)
     target_sources(rsync4all-imgui PRIVATE "${dear_imgui_SOURCE_DIR}/${filename}")
 endforeach()
 target_include_directories(rsync4all-imgui SYSTEM PUBLIC "${dear_imgui_SOURCE_DIR}")
-target_compile_definitions(rsync4all-imgui PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+if(WIN32)
+    target_sources(rsync4all-imgui PRIVATE
+        "${dear_imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp"
+        "${dear_imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp")
+    target_compile_definitions(rsync4all-imgui PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+else()
+    if(APPLE)
+        set(SDL_SHARED OFF)
+        set(SDL_STATIC ON)
+        set(SDL_TEST_LIBRARY OFF)
+        set(SDL_TESTS OFF)
+        set(SDL_INSTALL OFF)
+        FetchContent_Declare(SDL3
+            URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz
+            URL_HASH SHA256=9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3)
+        FetchContent_MakeAvailable(SDL3)
+        install(FILES "${sdl3_SOURCE_DIR}/LICENSE.txt"
+            DESTINATION share/doc/rsync4all RENAME LICENSE-SDL3.txt)
+    else()
+        find_package(SDL3 3.4 CONFIG REQUIRED COMPONENTS SDL3-static)
+        # Dyne's SDL3-static target includes the static X.Org libraries.
+        install(DIRECTORY "${TARGET_PREFIX}/share/X11/locale" DESTINATION share/X11)
+        install(DIRECTORY "${TARGET_PREFIX}/share/licenses/"
+            DESTINATION share/doc/rsync4all/sdk
+            FILES_MATCHING PATTERN "SDL3/*" PATTERN "libX*/*" PATTERN "libxcb-*/*")
+    endif()
+    target_sources(rsync4all-imgui PRIVATE
+        "${dear_imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp"
+        "${dear_imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp")
+    target_link_libraries(rsync4all-imgui PUBLIC SDL3::SDL3-static)
+endif()
 
 set(IMKIT_IMGUI_TARGET rsync4all-imgui)
 set(IMKIT_BUILD_WINDOW_FRAME_WIN32 OFF)

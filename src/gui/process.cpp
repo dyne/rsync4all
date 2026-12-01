@@ -1,7 +1,7 @@
 // Copyright (C) 2026 by Plan-B Foundation
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "operation.h"
+#include "operation-internal.h"
 
 #include <windows.h>
 #include <objbase.h>
@@ -49,44 +49,6 @@ private:
 [[noreturn]] void fail(const char* step)
 {
     throw std::system_error(static_cast<int>(GetLastError()), std::system_category(), step);
-}
-
-void erase_secret(std::string& secret)
-{
-    SecureZeroMemory(secret.data(), secret.size());
-    secret.clear();
-}
-
-/// Distinguish OpenSSH account passwords from key passphrases and other challenges.
-bool ssh_account_password(std::string_view prompt)
-{
-    constexpr std::string_view suffix = "'s password: ";
-    if (!prompt.ends_with(suffix))
-        return false;
-    const auto account = prompt.substr(0, prompt.size() - suffix.size());
-    const auto at = account.rfind('@');
-    return at != account.npos && at != 0 && at + 1 < account.size()
-        && account.find_first_of(" \t\r\n") == account.npos;
-}
-
-/// Match login failures without treating filesystem permission errors as bad passwords.
-bool password_rejected(unsigned exit_code, std::string_view error, bool ssh)
-{
-    if (exit_code == 0)
-        return false;
-    if (!ssh)
-        return error.find("@ERROR: auth failed on module ") != error.npos;
-
-    constexpr std::string_view denied = ": Permission denied (";
-    for (auto start = error.find(denied); start != error.npos; start = error.find(denied, start + 1)) {
-        const auto methods = error.substr(start + denied.size());
-        const auto end = methods.find(").");
-        if (end != methods.npos && end > 0 && methods.front() >= 'a' && methods.front() <= 'z'
-            && methods.substr(0, end).find_first_not_of(
-                "abcdefghijklmnopqrstuvwxyz0123456789-@.,") == methods.npos)
-            return true;
-    }
-    return false;
 }
 
 std::wstring env(std::wstring_view name)
@@ -182,44 +144,6 @@ std::string ssh_command(const Remote& remote)
     if (!remote.port.empty())
         command += " -p " + remote.port;
     return command;
-}
-
-std::vector<std::string> arguments(const Request& request)
-{
-    const bool ssh = request.remote.transport == Transport::ssh;
-    const bool modules = !ssh && request.directory.empty();
-    std::vector<std::string> args{"--timeout=30"};
-    if (ssh) {
-        args.emplace_back("-e");
-        args.push_back(ssh_command(request.remote));
-    } else {
-        args.emplace_back("--contimeout=10");
-    }
-    if (!modules) {
-        args.emplace_back("--secluded-args");
-        args.emplace_back("--no-motd");
-    }
-
-    const std::string remote_dir = request.directory.empty() || request.directory.ends_with('/')
-        ? request.directory : request.directory + '/';
-    if (request.action == Action::browse) {
-        args.emplace_back("--list-only");
-        args.emplace_back("--");
-        args.push_back(request.remote.operand(remote_dir));
-    } else {
-        args.insert(args.end(), {"-t", "--no-whole-file", "--partial-dir=.rsync-partial",
-            "--info=progress2", "--outbuf=L", "--"});
-        const auto local_dir = utf8(request.local.generic_wstring());
-        const auto remote_file = request.remote.operand(join_remote(request.directory, request.file));
-        if (request.action == Action::download) {
-            args.push_back(remote_file);
-            args.push_back(local_dir.ends_with('/') ? local_dir : local_dir + '/');
-        } else {
-            args.push_back(utf8((request.local / wide(request.file)).generic_wstring()));
-            args.push_back(request.remote.operand(remote_dir));
-        }
-    }
-    return args;
 }
 
 void make_pipe(Handle& read, Handle& write, bool input)
@@ -344,97 +268,14 @@ public:
 
 } // namespace
 
-Operation::~Operation()
-{
-    cancel();
-    if (worker_.joinable())
-        worker_.join();
-    if (answer_)
-        erase_secret(answer_->secret);
-    for (auto& entry : passwords_)
-        erase_secret(entry.second);
-}
-
-void Operation::start(Request request)
-{
-    if (worker_.joinable())
-        worker_.join();
-    {
-        std::scoped_lock lock(mutex_);
-        state_ = {};
-        state_.running = true;
-        result_.reset();
-    }
-    worker_ = std::jthread([this, request = std::move(request)](std::stop_token stop) {
-        Result result;
-        try {
-            bool retry_password = false;
-            result = run(request, stop, retry_password);
-            if (retry_password && !stop.stop_requested())
-                result = run(request, stop, retry_password);
-            else if (retry_password)
-                result.cancelled = true;
-        } catch (const std::exception& error) {
-            result.error = error.what();
-        }
-        std::scoped_lock lock(mutex_);
-        if (answer_) {
-            erase_secret(answer_->secret);
-            answer_.reset();
-        }
-        state_.prompt.reset();
-        state_.running = false;
-        result_ = std::move(result);
-    });
-}
-
-OperationState Operation::state() const
-{
-    std::scoped_lock lock(mutex_);
-    return state_;
-}
-
-std::optional<Result> Operation::take_result()
-{
-    std::scoped_lock lock(mutex_);
-    return std::exchange(result_, std::nullopt);
-}
-
-void Operation::answer(bool accepted, std::string secret)
-{
-    std::scoped_lock lock(mutex_);
-    if (state_.prompt && !answer_) {
-        answer_ = Answer{accepted, secret};
-        state_.prompt.reset();
-    }
-    erase_secret(secret);
-}
-
-std::optional<Operation::Answer> Operation::take_answer()
-{
-    std::scoped_lock lock(mutex_);
-    auto answer = answer_;
-    if (answer_) {
-        erase_secret(answer_->secret);
-        answer_.reset();
-        state_.prompt.reset();
-    }
-    return answer;
-}
-
-void Operation::cancel()
-{
-    worker_.request_stop();
-}
-
-Result Operation::run(const Request& request, std::stop_token stop, bool& retry_password)
+Result Operation::run(const Request& request, bool& retry_password)
 {
     retry_password = false;
     const auto binary = std::filesystem::path(exe_path()).parent_path() / "rsync4all.exe";
     if (!std::filesystem::exists(binary))
         throw std::runtime_error("rsync4all.exe must be beside rsync4all-gui.exe.");
     std::wstring command = quote(binary.native());
-    for (const auto& arg : arguments(request))
+    for (const auto& arg : arguments(request, request.remote.transport == Transport::ssh ? ssh_command(request.remote) : ""))
         command += L' ' + quote(wide(arg));
 
     SshPromptChannel ssh(request.remote.transport == Transport::ssh);
@@ -520,7 +361,7 @@ Result Operation::run(const Request& request, std::stop_token stop, bool& retry_
         }
     };
     const auto prompt_user = [&](Prompt prompt, bool cacheable) {
-        if (stop.stop_requested())
+        if (stop_requested_)
             return;
         if (cacheable) {
             PasswordKey key{request.remote.transport, request.remote.authority, request.remote.port,
@@ -611,7 +452,7 @@ Result Operation::run(const Request& request, std::stop_token stop, bool& retry_
             }
             return result;
         }
-        if (stop.stop_requested()) {
+        if (stop_requested_) {
             const auto now = std::chrono::steady_clock::now();
             if (!transfer || (stop_deadline && now >= *stop_deadline)) {
                 TerminateJobObject(job.get(), ERROR_CANCELLED);

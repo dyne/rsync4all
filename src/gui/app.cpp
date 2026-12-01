@@ -4,7 +4,7 @@
 #include "app.h"
 #include "browse.h"
 #include "identity.h"
-#include "operation.h"
+#include "operation-internal.h"
 
 #include "clay.h"
 #include "imgui.h"
@@ -12,7 +12,12 @@
 #include <imkit/theme.h>
 #include <imkit/widgets.h>
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "embedded-fonts.h"
+#include <SDL3/SDL.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -131,7 +136,11 @@ std::string date_text(std::chrono::sys_seconds time)
 {
     const auto seconds = static_cast<std::time_t>(time.time_since_epoch().count());
     std::tm local{};
+#ifdef _WIN32
     if (localtime_s(&local, &seconds))
+#else
+    if (!localtime_r(&seconds, &local))
+#endif
         return "Unavailable";
     char text[24];
     std::strftime(text, sizeof text, "%Y-%m-%d %H:%M:%S", &local);
@@ -163,8 +172,21 @@ std::string age_text(std::chrono::sys_seconds time, std::chrono::sys_seconds now
 /// Quote literal filenames and make control bytes visible in the comparison.
 std::string comparison_name(std::string_view filename)
 {
+#ifdef _WIN32
     const bool unicode = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, filename.data(),
         static_cast<int>(filename.size()), nullptr, 0) != 0;
+#else
+    bool unicode = true;
+    for (auto cursor = filename.data(); cursor != filename.data() + filename.size();) {
+        const auto start = cursor;
+        auto remaining = static_cast<std::size_t>(filename.data() + filename.size() - cursor);
+        if (SDL_StepUTF8(&cursor, &remaining) == SDL_INVALID_UNICODE_CODEPOINT
+                && std::string_view(start, cursor - start) != "\xef\xbf\xbd") {
+            unicode = false;
+            break;
+        }
+    }
+#endif
     const char digits[] = "0123456789abcdef";
     std::string name = "\"";
     for (const unsigned char byte : filename) {
@@ -308,9 +330,11 @@ private:
             last_sample_ = Clock::now();
             last_percent_ = 0;
             visible_progress_ = 0;
+#ifdef _WIN32
             BOOL animate = FALSE;
             SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0);
             animate_progress_ = animate != FALSE;
+#endif
             last_action_ = request.action;
             transfer_title_ = request.file;
         }
@@ -321,7 +345,7 @@ private:
     {
         try {
             if (!directory.is_absolute())
-                throw std::runtime_error("Enter a full Windows folder path.");
+                throw std::runtime_error("Enter a full local folder path.");
             auto normalized = directory.lexically_normal();
             auto entries = list_local(normalized);
             local_.replace(std::move(entries), local_dir_ != normalized);
@@ -330,7 +354,7 @@ private:
             if (report_error)
                 message(error.what(), true);
         }
-        local_address_ = utf8(local_dir_.native());
+        local_address_ = path_text(local_dir_);
     }
 
     void begin_browse(Remote remote, std::string directory, bool keep_message = false)
@@ -543,7 +567,7 @@ private:
             if (ImGui::InputText("##local-path", &local_address_,
                     ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_ElideLeft)) {
                 try {
-                    open_local(fs::path(wide(local_address_)));
+                    open_local(path_from_text(local_address_));
                 } catch (const std::exception& error) {
                     message(error.what(), true);
                 }
@@ -667,7 +691,7 @@ private:
             if (remote)
                 begin_browse(*remote_, join_remote(remote_dir_, *open));
             else
-                open_local(local_dir_ / wide(*open));
+                open_local(local_dir_ / path_from_text(*open));
         }
     }
 
@@ -811,12 +835,13 @@ private:
         const auto& destination = action == Action::download ? local_ : remote_pane_;
         const auto* existing = destination.find(file.name);
         if (action == Action::download) {
-            if (!windows_filename(file.name)) {
-                message("Windows cannot represent this filename.", true);
+            if (!local_filename(file.name)) {
+                message("This filesystem cannot represent the filename.", true);
                 return;
             }
-            const auto path = local_dir_ / wide(file.name);
-            if (!existing && GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            const auto path = local_dir_ / path_from_text(file.name);
+            std::error_code error;
+            if (!existing && fs::exists(fs::symlink_status(path, error))) {
                 message("A local file already uses this name with different capitalization. Refresh or rename it before downloading.", true);
                 return;
             }
@@ -896,7 +921,7 @@ private:
     {
         constexpr auto name = "Remote authentication";
         if (prompt && !ImGui::IsPopupOpen(name)) {
-            SecureZeroMemory(secret_.data(), secret_.size());
+            erase_secret_bytes(secret_.data(), secret_.size());
             ImGui::OpenPopup(name);
         }
         const bool password = prompt && prompt->kind == PromptKind::password;
@@ -937,7 +962,7 @@ private:
         const bool cancel = button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
         if (submit || cancel) {
             operation_.answer(submit && !cancel, password && submit ? secret_.data() : "");
-            SecureZeroMemory(secret_.data(), secret_.size());
+            erase_secret_bytes(secret_.data(), secret_.size());
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -1065,6 +1090,7 @@ std::unique_ptr<App> app;
 
 void load_fonts()
 {
+#ifdef _WIN32
     const auto module = GetModuleHandleW(nullptr);
     const auto load = [&](int id) -> ImFont* {
         const auto resource = FindResourceW(module, MAKEINTRESOURCEW(id), RT_RCDATA);
@@ -1078,6 +1104,15 @@ void load_fonts()
     };
     ImGui::GetIO().FontDefault = load(101);
     heading_font = load(102);
+#else
+    ImFontConfig config;
+    config.FontDataOwnedByAtlas = false;
+    auto& io = ImGui::GetIO();
+    io.FontDefault = io.Fonts->AddFontFromMemoryTTF(
+        const_cast<unsigned char*>(inter_regular), sizeof inter_regular, 15, &config);
+    heading_font = io.Fonts->AddFontFromMemoryTTF(
+        const_cast<unsigned char*>(inter_semibold), sizeof inter_semibold, 15, &config);
+#endif
 }
 
 void apply_theme(float scale, int font_size, bool dark)
