@@ -52,6 +52,11 @@ reuses the SSH account or rsync daemon password for the same connection
 settings until the app closes. Passwords stay in memory. The app asks again
 if the server rejects a remembered password.
 
+Open **Settings** to change the font size or choose **System**, **Light**, or
+**Dark**. System follows the Windows app theme. Appearance changes take effect
+immediately and are saved to `%LOCALAPPDATA%\rsync4all\settings.ini` when the
+app closes.
+
 Double-click a directory or module to open it. Select a regular file and use the
 arrow between the panes to transfer it. **Matches** means the name, byte size
 and modification time agree. **Compare** shows the selected files' names,

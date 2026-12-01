@@ -327,8 +327,8 @@
       "kind": "custom",
       "refersTo": "throughput-plot",
       "description": "A download-rate trace with a 60-second caption and gold during a download.",
-      "html": "<figure class=\"ds-plot\"><figcaption>Last 60 seconds</figcaption><svg viewBox=\"0 0 220 28\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0 26H185L195 5l8 4 8-5 9 2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/></svg></figure>",
-      "css": ".ds-plot{position:relative;box-sizing:border-box;height:53px;margin:0;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#ffb604;font:400 15px/15px Inter,sans-serif}.ds-plot svg{position:absolute;inset:12px 7px 3px;width:calc(100% - 14px);height:calc(100% - 15px)}.ds-plot figcaption{position:relative;z-index:1;padding-top:5px;text-align:center;color:#fffefa}.ds-plot:hover{color:#fffefa}"
+      "html": "<figure class=\"ds-plot\"><svg viewBox=\"0 0 220 28\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0 26H185L195 5l8 4 8-5 9 2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/></svg></figure>",
+      "css": ".ds-plot{position:relative;box-sizing:border-box;height:29px;margin:0;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#ffb604;font:400 15px/15px Inter,sans-serif}.ds-plot svg{position:absolute;inset:5px 7px 3px;width:calc(100% - 14px);height:calc(100% - 8px)}.ds-plot:hover{color:#fffefa}"
     },
     {
       "name": "Transfer Progress",
@@ -349,9 +349,9 @@
   ],
   "narrative": {
     "northStar": "The file transfer console",
-    "overview": "The Windows desktop workspace carries the Plan B Foundation reference into a dark file manager. Midnight navy and warm white keep file names and metadata clear. Civic Sky marks focus and available transfer directions. Gold draws the eye to active transfers. [Plan B Foundation branding guide](https://plan-b.foundation/branding/)\n\nCompact controls and flat surfaces put the file lists first. Matching local and remote table layouts make the two sides easy to scan. A narrow direction rail connects them and a persistent strip keeps transfer status in view.",
+    "overview": "The Windows desktop workspace carries the Plan B Foundation reference into a two-pane file manager. The dark theme uses midnight navy and warm white. The light theme uses warm-white file panes, pale blue headers, and navy text. Blue marks focus and available transfer directions. Gold draws the eye to active transfers. [Plan B Foundation branding guide](https://plan-b.foundation/branding/)\n\nCompact controls and flat surfaces put the file lists first. Matching local and remote table layouts make the two sides easy to scan. A narrow direction rail connects them and a persistent strip keeps transfer status in view.",
     "keyCharacteristics": [
-      "Flat navy surfaces with thin borders and softly rounded frames.",
+      "Flat surfaces with thin borders and softly rounded frames.",
       "Matching file tables with plain-language comparison labels.",
       "Drawn direction arrows and a live download-rate plot."
     ],
@@ -363,7 +363,7 @@
       },
       {
         "name": "The Flat Panels Rule",
-        "body": "Use the navy surface fills and thin outlines to define panels. Keep shadows off workspace panels.",
+        "body": "Use surface fills and thin outlines to define panels. Keep shadows off workspace panels.",
         "section": "elevation"
       }
     ],

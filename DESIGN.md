@@ -1,6 +1,6 @@
 ---
 name: rsync4all
-description: A dark Windows workspace for comparing and transferring files.
+description: A Windows workspace for comparing and transferring files.
 colors:
   primary: "#4f97e9"
   sky-hover: "#78b8f4"
@@ -20,6 +20,23 @@ colors:
   muted-sky: "#b0d3f1"
   tonal-button: "#182841"
   row-selection: "#132c50"
+  light-canvas: "#f1f4f8"
+  light-surface: "#fffefa"
+  light-header: "#e7eff8"
+  light-row: "#f3f7fc"
+  light-raised: "#eaf1f8"
+  light-border: "#9fb0c5"
+  light-divider: "#cfdaea"
+  light-ink: "#102542"
+  light-muted: "#405d7a"
+  light-accent: "#2365a6"
+  light-accent-hover: "#19578e"
+  light-accent-pressed: "#12416e"
+  light-transfer: "#815000"
+  light-progress: "#b77600"
+  light-match: "#1c6848"
+  light-difference: "#594b9a"
+  light-error: "#a52643"
 typography:
   display:
     fontFamily: Inter
@@ -102,13 +119,13 @@ components:
 
 **Creative North Star: "The file transfer console"**
 
-The Windows desktop workspace carries the Plan B Foundation reference into a dark file manager. Midnight navy and warm white keep file names and metadata clear. Civic Sky marks focus and available transfer directions. Gold draws the eye to active transfers. [Plan B Foundation branding guide](https://plan-b.foundation/branding/)
+The Windows desktop workspace carries the Plan B Foundation reference into a two-pane file manager. The dark theme uses midnight navy and warm white. The light theme uses warm-white file panes, pale blue headers, and navy text. Blue marks focus and available transfer directions. Gold draws the eye to active transfers. [Plan B Foundation branding guide](https://plan-b.foundation/branding/)
 
 Compact controls and flat surfaces put the file lists first. Matching local and remote table layouts make the two sides easy to scan. A narrow direction rail connects them and a persistent strip keeps transfer status in view.
 
 **Key Characteristics**
 
-- Flat navy surfaces with thin borders and softly rounded frames.
+- Flat surfaces with thin borders and softly rounded frames.
 - Matching file tables with plain-language comparison labels.
 - Drawn direction arrows and a live download-rate plot.
 
@@ -135,6 +152,8 @@ Compact controls and flat surfaces put the file lists first. Matching local and 
 
 **The Labeled Status Rule.** Pair comparison color with the visible text `Matches`, `Different`, `Only here`, or `Conflict`.
 
+Light mode uses deeper blue for active controls and dark amber for transfer text and the rate trace. The amber progress fill has the percentage beside it. Green, lilac, and pink keep their comparison meanings with darker tones on pale surfaces.
+
 ## Typography
 
 Inter is embedded in the Windows application in Regular and SemiBold. Sizes here and in the layout describe the base at 100% Windows scaling.
@@ -144,6 +163,8 @@ Inter is embedded in the Windows application in Regular and SemiBold. Sizes here
 - **Body** (15 px, 400) serves table headers and rows, paths, status and dialog copy.
 - **Control** (15 px, 600) serves button labels and the text below directional arrows.
 
+Font size can range from 12 to 20 px before Windows display scaling. Headings and controls scale with the body so the hierarchy stays intact.
+
 ## Layout
 
 The connection controls occupy one row above two equal-width panes. A fixed direction rail separates the panes (102 px, reduced to 94 px when the available workspace width falls below 1000 px). The gaps beside the rail are 5 px. The single-row transfer strip fills the width below the panes with an 8 px gap above it.
@@ -152,11 +173,13 @@ Panels use 14 px horizontal and 10 px vertical padding. Controls use 10 px horiz
 
 Below 470 px of available pane content width, the metadata columns narrow and `Sync status` becomes `Sync`. Modified shows relative ages such as `5m ago`. Long filenames end in an ellipsis. Hovering or focusing a row with the keyboard reveals its full name and modification timestamp where available. Both panes and directions stay visible at the 860 × 540 px minimum outer window size.
 
+With larger fonts, narrow file panes scroll horizontally to keep the filename and metadata columns readable. The Name column stays visible while scrolling.
+
 ## Elevation & Depth
 
 The workspace uses flat fills and thin outlines to define its levels. Raised Navy distinguishes interactive fields and chart frames within the panels. A dimmed backdrop separates modal prompts from the workspace.
 
-**The Flat Panels Rule.** Use the navy surface fills and thin outlines to define panels. Keep shadows off workspace panels.
+**The Flat Panels Rule.** Use surface fills and thin outlines to define panels. Keep shadows off workspace panels.
 
 ## Shapes
 
@@ -178,7 +201,7 @@ Pane content sits inside a thin outlined navy panel. Tables use a navy header, s
 
 ### Transfer direction
 
-The rail centers two labeled square buttons (35 px) and places Compare between them. Download points left, toward Local files. Upload points right, toward Remote files. An eligible selection gives its direction a Civic Sky fill and a dark triangle. An unavailable direction keeps its label and appears subdued. Available directional buttons show a tooltip naming the source and destination.
+The rail centers two labeled square buttons (35 px at the default font size) and places Compare between them. Download points left, toward Local files. Upload points right, toward Remote files. An eligible selection gives its direction a blue fill and a contrasting triangle. An unavailable direction keeps its label and appears subdued. Available directional buttons show a tooltip naming the source and destination.
 
 ### File comparison
 
@@ -191,6 +214,10 @@ The status, progress, percentage, current download rate, and plot share a single
 ### Modal prompts
 
 Authentication, file comparison, file replacement confirmation, and rsync details use Panel Navy on a dimmed workspace. A password request opens at a stable size and focuses the masked input. Long authentication messages scroll above the controls. Escape cancels authentication or replacement and closes comparison or details.
+
+### Appearance settings
+
+Settings opens from the connection bar. The Theme and Font size controls preview changes immediately while the dialog stays open. System is the default and follows the Windows app theme. Light and Dark override it. The dialog keeps Close reachable at the largest font size.
 
 ## Do's and Don'ts
 

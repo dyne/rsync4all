@@ -32,17 +32,41 @@ ImVec4 color(unsigned rgb)
     return {((rgb >> 16) & 255) / 255.f, ((rgb >> 8) & 255) / 255.f, (rgb & 255) / 255.f, 1};
 }
 
-const ImVec4 ink = color(0x030b20), navy = color(0x082952), panel = color(0x071833);
-const ImVec4 warm = color(0xfffefa), sky = color(0x4f97e9), soft = color(0xb0d3f1);
-const ImVec4 gold = color(0xffb604), green = color(0x8bdeb2), red = color(0xffa0aa);
-const ImVec4 different = color(0xc1b8ff);
-const ImVec4 line = color(0x2a476c), raised = color(0x11294a);
+struct Palette {
+    ImVec4 canvas, surface, header, row, raised, border, divider;
+    ImVec4 text, muted, accent, accent_hover, accent_pressed, on_accent;
+    ImVec4 transfer, progress, match, difference, error;
+};
+
+const Palette dark_palette{
+    .canvas = color(0x030b20), .surface = color(0x071833), .header = color(0x082952),
+    .row = color(0x0b1d39), .raised = color(0x11294a), .border = color(0x2a476c), .divider = color(0x162945),
+    .text = color(0xfffefa), .muted = color(0xb0d3f1), .accent = color(0x4f97e9),
+    .accent_hover = color(0x78b8f4), .accent_pressed = color(0x3791db), .on_accent = color(0x030b20),
+    .transfer = color(0xffb604), .progress = color(0xffb604), .match = color(0x8bdeb2),
+    .difference = color(0xc1b8ff), .error = color(0xffa0aa),
+};
+const Palette light_palette{
+    .canvas = color(0xf1f4f8), .surface = color(0xfffefa), .header = color(0xe7eff8),
+    .row = color(0xf3f7fc), .raised = color(0xeaf1f8), .border = color(0x9fb0c5), .divider = color(0xcfdaea),
+    .text = color(0x102542), .muted = color(0x405d7a), .accent = color(0x2365a6),
+    .accent_hover = color(0x19578e), .accent_pressed = color(0x12416e), .on_accent = color(0xfffefa),
+    .transfer = color(0x815000), .progress = color(0xb77600), .match = color(0x1c6848),
+    .difference = color(0x594b9a), .error = color(0xa52643),
+};
+Palette palette = dark_palette;
 float dpi_scale = 1.f;
+float font_scale = 1.f;
 ImFont* heading_font = nullptr;
+
+float font_pixels(float size)
+{
+    return size * dpi_scale * font_scale;
+}
 
 bool button(const char* label, ImVec2 size = {})
 {
-    ImGui::PushFont(heading_font, 15 * dpi_scale);
+    ImGui::PushFont(heading_font, font_pixels(15));
     const bool pressed = imkit::Button(label, size);
     ImGui::PopFont();
     return pressed;
@@ -196,10 +220,10 @@ Comparison compare(const Entry& entry, const Pane& other, bool comparable)
 void comparison_label(Comparison value)
 {
     switch (value) {
-    case Comparison::same:    ImGui::TextColored(green, "Matches"); break;
-    case Comparison::differs: ImGui::TextColored(different, "Different"); break;
-    case Comparison::here:    ImGui::TextColored(soft, "Only here"); break;
-    case Comparison::conflict:ImGui::TextColored(red, "Conflict"); break;
+    case Comparison::same:    ImGui::TextColored(palette.match, "Matches"); break;
+    case Comparison::differs: ImGui::TextColored(palette.difference, "Different"); break;
+    case Comparison::here:    ImGui::TextColored(palette.muted, "Only here"); break;
+    case Comparison::conflict:ImGui::TextColored(palette.error, "Conflict"); break;
     case Comparison::none:    break;
     }
     if (value == Comparison::same || value == Comparison::differs) {
@@ -212,7 +236,7 @@ void entry_icon(Kind kind, ImVec2 origin)
     const float scale = dpi_scale;
     const auto p = [&](float x, float y) { return ImVec2(origin.x + x * scale, origin.y + y * scale); };
     auto* draw = ImGui::GetWindowDrawList();
-    const auto stroke = ImGui::GetColorU32(kind == Kind::file ? soft : sky);
+    const auto stroke = ImGui::GetColorU32(kind == Kind::file ? palette.muted : palette.accent);
     if (kind == Kind::directory || kind == Kind::module) {
         draw->AddRect(p(0, 4), p(15, 14), stroke, 2 * scale);
         draw->AddLine(p(1, 4), p(1, 1), stroke);
@@ -228,7 +252,7 @@ void entry_icon(Kind kind, ImVec2 origin)
 
 class App {
 public:
-    explicit App(const fs::path& directory)
+    App(const fs::path& directory, Preferences& preferences) : preferences_(preferences)
     {
         arena_.resize(Clay_MinMemorySize());
         auto arena = Clay_CreateArenaWithCapacityAndMemory(arena_.size(), arena_.data());
@@ -250,6 +274,7 @@ public:
         connection_bar(state.running);
         draw_workspace(state);
         draw_prompt(state.prompt);
+        draw_settings();
         draw_comparison();
         draw_confirmation();
         draw_details();
@@ -388,25 +413,28 @@ private:
 
     void connection_bar(bool busy)
     {
-        ImGui::PushFont(heading_font, 23 * dpi_scale);
+        ImGui::PushFont(heading_font, font_pixels(23));
         ImGui::TextUnformatted("rsync4all");
         ImGui::PopFont();
         ImGui::SameLine(0, 23 * dpi_scale);
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(soft, "Host");
+        ImGui::TextColored(palette.muted, "Host");
         ImGui::SameLine();
         const auto& style = ImGui::GetStyle();
-        ImGui::PushFont(heading_font, 15 * dpi_scale);
-        const float action_width = 92 * dpi_scale + style.ItemSpacing.x
-            + (remote_ ? ImGui::CalcTextSize("Disconnect").x + 2 * style.FramePadding.x
-                + style.ItemSpacing.x : 0);
+        ImGui::PushFont(heading_font, font_pixels(15));
+        const auto button_width = [&](const char* label) {
+            return ImGui::CalcTextSize(label).x + 2 * style.FramePadding.x;
+        };
+        const float connect_width = (std::max)(92 * dpi_scale, button_width("Connect"));
+        const float action_width = connect_width + button_width("Settings") + 2 * style.ItemSpacing.x
+            + (remote_ ? button_width("Disconnect") + style.ItemSpacing.x : 0);
         ImGui::PopFont();
         ImGui::SetNextItemWidth((std::max)(150.f, ImGui::GetContentRegionAvail().x - action_width));
         ImGui::BeginDisabled(busy);
         const bool enter = ImGui::InputTextWithHint("##host",
             "ssh://user@host  or  rsync://user@host/", &address_, ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
-        if (button("Connect", {92 * dpi_scale, 0}) || enter)
+        if (button("Connect", {connect_width, 0}) || enter)
             connect();
         if (remote_) {
             ImGui::SameLine();
@@ -417,6 +445,9 @@ private:
                 message("Disconnected.");
             }
         }
+        ImGui::SameLine();
+        if (button("Settings"))
+            show_settings_ = true;
         ImGui::EndDisabled();
         ImGui::Dummy({0, 3 * dpi_scale});
     }
@@ -471,7 +502,7 @@ private:
 
     void file_pane(bool remote, bool busy)
     {
-        ImGui::PushFont(heading_font, 19 * dpi_scale);
+        ImGui::PushFont(heading_font, font_pixels(19));
         ImGui::TextUnformatted(remote ? "Remote files" : "Local files");
         ImGui::PopFont();
 
@@ -521,20 +552,29 @@ private:
         const auto& other = remote ? local_ : remote_pane_;
         const bool is_module_list = remote && modules();
         const bool compact = ImGui::GetContentRegionAvail().x < 470 * dpi_scale;
-        const auto table_flags = ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg
+        const float size_width = ImGui::CalcTextSize(compact ? "1024 MiB" : "1023.9 MiB").x + 4 * dpi_scale;
+        const float age_width = ImGui::CalcTextSize("9999y ago").x + 4 * dpi_scale;
+        const float sync_width = (std::max)((compact ? 66 : 84) * dpi_scale,
+            ImGui::CalcTextSize("Only here").x + 4 * dpi_scale);
+        const float minimum_table_width = ImGui::CalcTextSize("Filename").x + 23 * dpi_scale
+            + size_width + age_width + sync_width + 8 * ImGui::GetStyle().CellPadding.x;
+        const bool scroll_columns = !is_module_list && font_scale > 1.f
+            && ImGui::GetContentRegionAvail().x < minimum_table_width;
+        auto table_flags = ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg
             | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable
             | ImGuiTableFlags_SizingStretchProp;
-        if (!ImGui::BeginTable("Entries", is_module_list ? 1 : 4, table_flags, {0, -1}))
+        if (scroll_columns)
+            table_flags |= ImGuiTableFlags_ScrollX;
+        if (!ImGui::BeginTable("Entries", is_module_list ? 1 : 4, table_flags, {0, -1},
+                scroll_columns ? minimum_table_width : 0.f))
             return;
-        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableSetupScrollFreeze(scroll_columns ? 1 : 0, 1);
         ImGui::TableSetupColumn(is_module_list ? "Module" : "Name", ImGuiTableColumnFlags_WidthStretch, 1);
         if (!is_module_list) {
-            const float size_width = ImGui::CalcTextSize(compact ? "1024 MiB" : "1023.9 MiB").x + 4 * dpi_scale;
-            const float age_width = ImGui::CalcTextSize("9999y ago").x + 4 * dpi_scale;
             ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, size_width);
             ImGui::TableSetupColumn("Modified", ImGuiTableColumnFlags_WidthFixed, age_width);
             ImGui::TableSetupColumn(compact ? "Sync" : "Sync status",
-                ImGuiTableColumnFlags_WidthFixed, (compact ? 66 : 84) * dpi_scale);
+                ImGuiTableColumnFlags_WidthFixed, sync_width);
         }
         ImGui::TableHeadersRow();
         if (pane.reset_scroll) {
@@ -546,7 +586,7 @@ private:
             ImGui::TableNextColumn();
             const char* empty = remote && !remote_ ? (busy ? "Connecting…" : "Connect to see remote files.")
                 : is_module_list ? "No modules advertised." : "This folder is empty.";
-            ImGui::TextColored(soft, "%s", empty);
+            ImGui::TextColored(palette.muted, "%s", empty);
         }
 
         std::optional<std::string> open;
@@ -585,7 +625,7 @@ private:
                     short_label += "…";
                 }
                 draw->AddText(nullptr, 0, {pos.x + 23 * dpi_scale, pos.y + 2 * dpi_scale},
-                    ImGui::GetColorU32(entry.kind == Kind::other ? soft : warm),
+                    ImGui::GetColorU32(entry.kind == Kind::other ? palette.muted : palette.text),
                     short_label.c_str(), nullptr, 0, &clip);
                 if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)
                     || (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible)) {
@@ -604,7 +644,7 @@ private:
                         ImGui::TextUnformatted(size.c_str());
                         ImGui::SetItemTooltip("%s", exact_size(entry.size).c_str());
                     } else {
-                        ImGui::TextColored(soft, "%s", entry.kind == Kind::directory ? "Folder" : "—");
+                        ImGui::TextColored(palette.muted, "%s", entry.kind == Kind::directory ? "Folder" : "—");
                     }
                     ImGui::TableNextColumn();
                     if (entry.kind == Kind::file || entry.kind == Kind::directory) {
@@ -632,10 +672,10 @@ private:
         ImGui::PushID(label);
         ImGui::BeginDisabled(!available);
         if (available) {
-            ImGui::PushStyleColor(ImGuiCol_Button, sky);
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, color(0x78b8f4));
-            ImGui::PushStyleColor(ImGuiCol_ButtonActive, color(0x3791db));
-            ImGui::PushStyleColor(ImGuiCol_Text, ink);
+            ImGui::PushStyleColor(ImGuiCol_Button, palette.accent);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, palette.accent_hover);
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, palette.accent_pressed);
+            ImGui::PushStyleColor(ImGuiCol_Text, palette.on_accent);
         }
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {10 * dpi_scale, 10 * dpi_scale});
         const float frame = ImGui::GetFrameHeight();
@@ -646,7 +686,7 @@ private:
             ImGui::PopStyleColor(4);
         if (available)
             ImGui::SetItemTooltip("%s", description);
-        ImGui::PushFont(heading_font, 15 * dpi_scale);
+        ImGui::PushFont(heading_font, font_pixels(15));
         ImGui::SetCursorPosX((ImGui::GetWindowWidth() - ImGui::CalcTextSize(label).x) / 2);
         ImGui::TextUnformatted(label);
         ImGui::PopFont();
@@ -667,7 +707,7 @@ private:
             return match != Comparison::conflict && match != Comparison::same;
         };
         const auto height = ImGui::GetContentRegionAvail().y;
-        const float rail_height = 2 * (35 * dpi_scale + ImGui::GetTextLineHeight())
+        const float rail_height = 2 * (20 * dpi_scale + 2 * ImGui::GetTextLineHeight())
             + ImGui::GetFrameHeight() + 4 * ImGui::GetStyle().ItemSpacing.y;
         ImGui::SetCursorPosY((std::max)(0.f, (height - rail_height) / 2));
         if (arrow("Download", "Download the selected remote file to the local folder.",
@@ -720,13 +760,13 @@ private:
                              bool emphasize_left, bool emphasize_right) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextColored(soft, "%s", label);
+            ImGui::TextColored(palette.muted, "%s", label);
             ImGui::TableNextColumn();
-            ImGui::PushStyleColor(ImGuiCol_Text, emphasize_left ? different : warm);
+            ImGui::PushStyleColor(ImGuiCol_Text, emphasize_left ? palette.difference : palette.text);
             ImGui::TextWrapped("%s", left.c_str());
             ImGui::PopStyleColor();
             ImGui::TableNextColumn();
-            ImGui::PushStyleColor(ImGuiCol_Text, emphasize_right ? different : warm);
+            ImGui::PushStyleColor(ImGuiCol_Text, emphasize_right ? palette.difference : palette.text);
             ImGui::TextWrapped("%s", right.c_str());
             ImGui::PopStyleColor();
         };
@@ -800,14 +840,14 @@ private:
             status += "  " + display_text(transfer_title_);
         float status_width = ImGui::GetContentRegionAvail().x;
         if (!details_.empty()) {
-            const float detail_width = 74 * dpi_scale;
-            if (button("Details", {detail_width, 0}))
+            if (button("Details"))
                 show_details_ = true;
             ImGui::SameLine();
             status_width = ImGui::GetContentRegionAvail().x;
         }
         ImGui::AlignTextToFramePadding();
-        line_text(display_text(status), status_width, error_ ? red : downloading ? gold : soft);
+        line_text(display_text(status), status_width,
+            error_ ? palette.error : downloading ? palette.transfer : palette.muted);
 
         ImGui::TableNextColumn();
         const auto progress = static_cast<float>(last_percent_) / 100.f;
@@ -821,7 +861,7 @@ private:
             }
             const auto label = std::to_string(last_percent_) + '%';
             const float text_space = ImGui::CalcTextSize("100%").x + ImGui::GetStyle().ItemSpacing.x;
-            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, active ? gold : sky);
+            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, active ? palette.progress : palette.accent);
             ImGui::ProgressBar(visible_progress_, {(std::max)(1.f, ImGui::GetContentRegionAvail().x - text_space), 0}, "");
             ImGui::PopStyleColor();
             ImGui::SameLine();
@@ -832,10 +872,10 @@ private:
         ImGui::TableNextColumn();
         ImGui::AlignTextToFramePadding();
         const auto speed = "Download " + size_text(downloading ? rate_ : 0) + "/s";
-        ImGui::TextColored(downloading ? gold : soft, "%s", speed.c_str());
+        ImGui::TextColored(downloading ? palette.transfer : palette.muted, "%s", speed.c_str());
         ImGui::SameLine();
         const auto peak = (std::max)(1.f, *std::ranges::max_element(history_));
-        ImGui::PushStyleColor(ImGuiCol_PlotLines, downloading ? gold : soft);
+        ImGui::PushStyleColor(ImGuiCol_PlotLines, downloading ? palette.transfer : palette.muted);
         ImGui::PlotLines("##rate-history", history_.data(), static_cast<int>(history_.size()),
             static_cast<int>(rate_position_), nullptr, 0.f, peak,
             {ImGui::GetContentRegionAvail().x, ImGui::GetFrameHeight()});
@@ -899,6 +939,48 @@ private:
         ImGui::EndPopup();
     }
 
+    void draw_settings()
+    {
+        constexpr auto title = "Settings";
+        if (std::exchange(show_settings_, false))
+            ImGui::OpenPopup(title);
+        ImGui::SetNextWindowSize({440 * dpi_scale, 220 * dpi_scale}, ImGuiCond_Appearing);
+        if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize))
+            return;
+
+        ImGui::PushFont(heading_font, font_pixels(19));
+        ImGui::TextUnformatted("Appearance");
+        ImGui::PopFont();
+        if (ImGui::BeginTable("Appearance controls", 2, ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("Setting", ImGuiTableColumnFlags_WidthFixed,
+                ImGui::CalcTextSize("Font size").x + 20 * dpi_scale);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted("Theme");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            constexpr const char* modes[] = {"System", "Light", "Dark"};
+            auto theme = static_cast<int>(preferences_.theme);
+            if (imkit::Combo("##theme", &theme, modes, static_cast<int>(std::size(modes))))
+                preferences_.theme = static_cast<ThemeMode>(theme);
+
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted("Font size");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            imkit::SliderInt("##font-size", &preferences_.font_size, Preferences::min_font,
+                Preferences::max_font, "%d px", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::EndTable();
+        }
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY()
+            + (std::max)(0.f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeight()));
+        if (button("Close") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+            ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+
     void draw_confirmation()
     {
         constexpr auto name = "Replace destination file?";
@@ -942,6 +1024,7 @@ private:
         }
     }
 
+    Preferences& preferences_;
     std::vector<std::byte> arena_;
     Pane local_, remote_pane_;
     fs::path local_dir_;
@@ -951,6 +1034,7 @@ private:
     std::string transfer_title_, details_;
     bool error_ = false;
     bool show_details_ = false;
+    bool show_settings_ = false;
     bool keep_message_ = false;
     std::optional<Request> pending_, confirmation_;
     std::optional<std::pair<Entry, Entry>> comparison_;
@@ -989,40 +1073,43 @@ void load_fonts()
     heading_font = load(102);
 }
 
-void apply_theme(float scale)
+void apply_theme(float scale, int font_size, bool dark)
 {
     dpi_scale = scale;
-    auto theme = imkit::MakeBrandTheme({.canvas = ink, .surface = panel, .text = warm,
-        .accent = sky, .raised = raised, .border = line, .textSecondary = soft,
-        .success = green, .warning = gold, .error = red});
+    font_scale = static_cast<float>(font_size) / Preferences::default_font;
+    palette = dark ? dark_palette : light_palette;
+    auto theme = imkit::MakeBrandTheme({.canvas = palette.canvas, .surface = palette.surface,
+        .text = palette.text, .accent = palette.accent, .raised = palette.raised,
+        .border = palette.border, .textSecondary = palette.muted, .success = palette.match,
+        .warning = palette.transfer, .error = palette.error});
     imkit::SetCornerStyle(theme, imkit::CornerStyle::Soft);
     imkit::ApplyTheme(theme, scale);
 
     auto& style = ImGui::GetStyle();
     style.FontScaleDpi = 1;
-    style.FontSizeBase = 15 * scale;
+    style.FontSizeBase = font_pixels(15);
     style.WindowPadding = {14 * scale, 10 * scale};
     style.ItemSpacing = {8 * scale, 7 * scale};
     style.CellPadding = {6 * scale, 5 * scale};
     style.FramePadding = {10 * scale, 7 * scale};
     style.ChildBorderSize = 1;
-    style.Colors[ImGuiCol_WindowBg] = ink;
-    style.Colors[ImGuiCol_ChildBg] = panel;
-    style.Colors[ImGuiCol_PopupBg] = panel;
-    style.Colors[ImGuiCol_Border] = line;
-    style.Colors[ImGuiCol_TableHeaderBg] = navy;
-    style.Colors[ImGuiCol_TableBorderLight] = color(0x162945);
-    style.Colors[ImGuiCol_TableRowBg] = panel;
-    style.Colors[ImGuiCol_TableRowBgAlt] = color(0x0b1d39);
-    style.Colors[ImGuiCol_FrameBg] = raised;
-    style.Colors[ImGuiCol_PlotLines] = soft;
-    style.Colors[ImGuiCol_PlotLinesHovered] = warm;
-    style.Colors[ImGuiCol_PlotHistogram] = sky;
+    style.Colors[ImGuiCol_WindowBg] = palette.canvas;
+    style.Colors[ImGuiCol_ChildBg] = palette.surface;
+    style.Colors[ImGuiCol_PopupBg] = palette.surface;
+    style.Colors[ImGuiCol_Border] = palette.border;
+    style.Colors[ImGuiCol_TableHeaderBg] = palette.header;
+    style.Colors[ImGuiCol_TableBorderLight] = palette.divider;
+    style.Colors[ImGuiCol_TableRowBg] = palette.surface;
+    style.Colors[ImGuiCol_TableRowBgAlt] = palette.row;
+    style.Colors[ImGuiCol_FrameBg] = palette.raised;
+    style.Colors[ImGuiCol_PlotLines] = palette.muted;
+    style.Colors[ImGuiCol_PlotLinesHovered] = palette.text;
+    style.Colors[ImGuiCol_PlotHistogram] = palette.accent;
 }
 
-void start_app(const fs::path& local_directory)
+void start_app(const fs::path& local_directory, Preferences& preferences)
 {
-    app = std::make_unique<App>(local_directory);
+    app = std::make_unique<App>(local_directory, preferences);
 }
 
 void draw_app()
