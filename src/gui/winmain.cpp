@@ -1,4 +1,4 @@
-// Copyright (C) 2026 by Plan-B Foundation
+// Copyright (C) 2026 by Dyne.org
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app.h"
@@ -26,8 +26,14 @@ bool system_theme_changed = true;
 void apply_window_theme(HWND window, bool dark)
 {
     const BOOL dark_frame = dark ? TRUE : FALSE;
-    const COLORREF caption = dark ? RGB(3, 11, 32) : RGB(241, 244, 248);
-    const COLORREF text = dark ? RGB(255, 254, 250) : RGB(16, 37, 66);
+    const auto rgb = [](const ImVec4& value) {
+        return RGB(static_cast<BYTE>(value.x * 255.f + .5f),
+            static_cast<BYTE>(value.y * 255.f + .5f),
+            static_cast<BYTE>(value.z * 255.f + .5f));
+    };
+    const auto& colors = ImGui::GetStyle().Colors;
+    const COLORREF caption = rgb(colors[ImGuiCol_WindowBg]);
+    const COLORREF text = rgb(colors[ImGuiCol_Text]);
     DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark_frame, sizeof dark_frame);
     DwmSetWindowAttribute(window, DWMWA_CAPTION_COLOR, &caption, sizeof caption);
     DwmSetWindowAttribute(window, DWMWA_TEXT_COLOR, &text, sizeof text);

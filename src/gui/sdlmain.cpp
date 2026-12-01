@@ -1,4 +1,4 @@
-// Copyright (C) 2026 by Plan-B Foundation
+// Copyright (C) 2026 by Dyne.org
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app.h"
@@ -125,7 +125,8 @@ void run_gui(bool smoke)
         desktop::draw_app();
         ImGui::Render();
         require(SDL_SetRenderScale(renderer.get(), io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y));
-        require(SDL_SetRenderDrawColor(renderer.get(), 3, 11, 32, 255));
+        const auto canvas = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
+        require(SDL_SetRenderDrawColorFloat(renderer.get(), canvas.x, canvas.y, canvas.z, canvas.w));
         require(SDL_RenderClear(renderer.get()));
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer.get());
         require(SDL_RenderPresent(renderer.get()));

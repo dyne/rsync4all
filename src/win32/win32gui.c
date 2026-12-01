@@ -1,4 +1,4 @@
-// Copyright (C) 2026 by Plan-B Foundation
+// Copyright (C) 2026 by Dyne.org
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /* Cancellation event shared with the Windows desktop companion. */

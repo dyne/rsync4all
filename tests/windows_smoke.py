@@ -1,9 +1,10 @@
-# Copyright (C) 2026 by Plan-B Foundation
+# Copyright (C) 2026 by Dyne.org
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Exercise the native executable and its local sender/receiver processes."""
 
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 import socket
@@ -88,7 +89,13 @@ def smoke_test(executable, work_dir, version):
             )
         return result.stdout
 
-    assert f"rsync4all  version {version}  protocol version".encode() in run("--version")
+    version_text = run("--version")
+    assert f"rsync4all  version {version}  protocol version".encode() in version_text
+    assert b"Copyright (C) 2026 by Dyne.org" in version_text
+    version_info = json.loads(run("--version", "--version"))
+    assert version_info["project_copyright"] == "Copyright (C) 2026 by Dyne.org"
+    assert version_info["project_url"] == "https://github.com/dyne/rsync4all"
+    assert "Andrew Tridgell" in version_info["copyright"]
     assert b"Usage: rsync4all" in run("--help")
     run("--daemon", expected=4)
     daemon_list_test(run)

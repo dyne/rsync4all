@@ -35,7 +35,7 @@ Windows x64 is the first release target for the native desktop app. The existing
 
 ## Brand Commitments
 
-Use the [Plan B Foundation branding guide](https://plan-b.foundation/branding/) as the visual reference for the rsync4all desktop app.
+Use Dyne.org's charcoal and warm neutrals, violet for focus and available actions, and orange for active transfers. [Dyne.org branding guide](https://dyne.org/branding/)
 
 ## Evidence on Hand
 

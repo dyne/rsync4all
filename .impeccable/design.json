@@ -1,77 +1,77 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T07:54:54.501Z",
+  "generatedAt": "2026-12-01T16:43:32.135Z",
   "title": "Design System: rsync4all",
   "extensions": {
     "colorMeta": {
       "primary": {
         "role": "primary",
-        "displayName": "Civic Sky",
+        "displayName": "Focus Violet",
         "tonalRamp": [
-          "oklch(15% 0.060 253.3)",
-          "oklch(25% 0.083 253.3)",
-          "oklch(37% 0.114 253.3)",
-          "oklch(49% 0.142 253.3)",
-          "oklch(61% 0.132 253.3)",
-          "oklch(73% 0.102 253.3)",
-          "oklch(85% 0.064 253.3)",
-          "oklch(95% 0.024 253.3)"
+          "oklch(15% 0.030 287.4)",
+          "oklch(25% 0.041 287.4)",
+          "oklch(37% 0.056 287.4)",
+          "oklch(49% 0.071 287.4)",
+          "oklch(61% 0.066 287.4)",
+          "oklch(73% 0.051 287.4)",
+          "oklch(85% 0.032 287.4)",
+          "oklch(95% 0.012 287.4)"
         ]
       },
-      "sky-hover": {
+      "violet-hover": {
         "role": "primary",
-        "displayName": "Hover Sky",
+        "displayName": "Violet Hover",
         "tonalRamp": [
-          "oklch(15% 0.046 247.9)",
-          "oklch(25% 0.063 247.9)",
-          "oklch(37% 0.087 247.9)",
-          "oklch(49% 0.109 247.9)",
-          "oklch(61% 0.101 247.9)",
-          "oklch(73% 0.078 247.9)",
-          "oklch(85% 0.049 247.9)",
-          "oklch(95% 0.019 247.9)"
+          "oklch(15% 0.014 287.5)",
+          "oklch(25% 0.020 287.5)",
+          "oklch(37% 0.027 287.5)",
+          "oklch(49% 0.034 287.5)",
+          "oklch(61% 0.032 287.5)",
+          "oklch(73% 0.025 287.5)",
+          "oklch(85% 0.015 287.5)",
+          "oklch(95% 0.006 287.5)"
         ]
       },
-      "sky-pressed": {
+      "violet-pressed": {
         "role": "primary",
-        "displayName": "Pressed Blue",
+        "displayName": "Violet Pressed",
         "tonalRamp": [
-          "oklch(15% 0.059 247.3)",
-          "oklch(25% 0.081 247.3)",
-          "oklch(37% 0.112 247.3)",
-          "oklch(49% 0.140 247.3)",
-          "oklch(61% 0.130 247.3)",
-          "oklch(73% 0.100 247.3)",
-          "oklch(85% 0.063 247.3)",
-          "oklch(95% 0.024 247.3)"
+          "oklch(15% 0.046 285.5)",
+          "oklch(25% 0.064 285.5)",
+          "oklch(37% 0.088 285.5)",
+          "oklch(49% 0.110 285.5)",
+          "oklch(61% 0.102 285.5)",
+          "oklch(73% 0.079 285.5)",
+          "oklch(85% 0.049 285.5)",
+          "oklch(95% 0.019 285.5)"
         ]
       },
-      "gold": {
+      "transfer-orange": {
         "role": "secondary",
-        "displayName": "Gold",
+        "displayName": "Transfer Orange",
         "tonalRamp": [
-          "oklch(15% 0.072 79.4)",
-          "oklch(25% 0.099 79.4)",
-          "oklch(37% 0.136 79.4)",
-          "oklch(49% 0.170 79.4)",
-          "oklch(61% 0.158 79.4)",
-          "oklch(73% 0.123 79.4)",
-          "oklch(85% 0.077 79.4)",
-          "oklch(95% 0.029 79.4)"
+          "oklch(15% 0.038 56.6)",
+          "oklch(25% 0.053 56.6)",
+          "oklch(37% 0.073 56.6)",
+          "oklch(49% 0.091 56.6)",
+          "oklch(61% 0.085 56.6)",
+          "oklch(73% 0.066 56.6)",
+          "oklch(85% 0.041 56.6)",
+          "oklch(95% 0.015 56.6)"
         ]
       },
       "match-green": {
         "role": "secondary",
         "displayName": "Match Green",
         "tonalRamp": [
-          "oklch(15% 0.043 159.9)",
-          "oklch(25% 0.060 159.9)",
-          "oklch(37% 0.082 159.9)",
-          "oklch(49% 0.103 159.9)",
-          "oklch(61% 0.096 159.9)",
-          "oklch(73% 0.074 159.9)",
-          "oklch(85% 0.046 159.9)",
-          "oklch(95% 0.017 159.9)"
+          "oklch(15% 0.030 188.1)",
+          "oklch(25% 0.042 188.1)",
+          "oklch(37% 0.057 188.1)",
+          "oklch(49% 0.072 188.1)",
+          "oklch(61% 0.067 188.1)",
+          "oklch(73% 0.052 188.1)",
+          "oklch(85% 0.032 188.1)",
+          "oklch(95% 0.012 188.1)"
         ]
       },
       "conflict-pink": {
@@ -92,168 +92,168 @@
         "role": "secondary",
         "displayName": "Difference Lilac",
         "tonalRamp": [
-          "oklch(15% 0.042 289.8)",
-          "oklch(25% 0.058 289.8)",
-          "oklch(37% 0.079 289.8)",
-          "oklch(49% 0.099 289.8)",
-          "oklch(61% 0.092 289.8)",
-          "oklch(73% 0.072 289.8)",
-          "oklch(85% 0.045 289.8)",
-          "oklch(95% 0.017 289.8)"
+          "oklch(15% 0.030 319.3)",
+          "oklch(25% 0.041 319.3)",
+          "oklch(37% 0.056 319.3)",
+          "oklch(49% 0.070 319.3)",
+          "oklch(61% 0.065 319.3)",
+          "oklch(73% 0.051 319.3)",
+          "oklch(85% 0.032 319.3)",
+          "oklch(95% 0.012 319.3)"
         ]
       },
-      "midnight-ink": {
+      "canvas-dark": {
         "role": "neutral",
-        "displayName": "Midnight Ink",
+        "displayName": "Charcoal Canvas",
         "tonalRamp": [
-          "oklch(15% 0.020 262.4)",
-          "oklch(25% 0.027 262.4)",
-          "oklch(37% 0.038 262.4)",
-          "oklch(49% 0.047 262.4)",
-          "oklch(61% 0.044 262.4)",
-          "oklch(73% 0.034 262.4)",
-          "oklch(85% 0.021 262.4)",
-          "oklch(95% 0.008 262.4)"
+          "oklch(15% 0.000 0.0)",
+          "oklch(25% 0.000 0.0)",
+          "oklch(37% 0.000 0.0)",
+          "oklch(49% 0.000 0.0)",
+          "oklch(61% 0.000 0.0)",
+          "oklch(73% 0.000 0.0)",
+          "oklch(85% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
         ]
       },
-      "panel-navy": {
+      "panel-dark": {
         "role": "neutral",
-        "displayName": "Panel Navy",
+        "displayName": "Panel Charcoal",
         "tonalRamp": [
-          "oklch(15% 0.024 259.1)",
-          "oklch(25% 0.034 259.1)",
-          "oklch(37% 0.046 259.1)",
-          "oklch(49% 0.058 259.1)",
-          "oklch(61% 0.054 259.1)",
-          "oklch(73% 0.042 259.1)",
-          "oklch(85% 0.026 259.1)",
-          "oklch(95% 0.010 259.1)"
+          "oklch(15% 0.005 307.9)",
+          "oklch(25% 0.007 307.9)",
+          "oklch(37% 0.010 307.9)",
+          "oklch(49% 0.012 307.9)",
+          "oklch(61% 0.011 307.9)",
+          "oklch(73% 0.009 307.9)",
+          "oklch(85% 0.005 307.9)",
+          "oklch(95% 0.002 307.9)"
         ]
       },
-      "header-navy": {
+      "header-dark": {
         "role": "neutral",
-        "displayName": "Header Navy",
+        "displayName": "Header Charcoal",
         "tonalRamp": [
-          "oklch(15% 0.035 256.2)",
-          "oklch(25% 0.049 256.2)",
-          "oklch(37% 0.067 256.2)",
-          "oklch(49% 0.084 256.2)",
-          "oklch(61% 0.078 256.2)",
-          "oklch(73% 0.060 256.2)",
-          "oklch(85% 0.038 256.2)",
-          "oklch(95% 0.014 256.2)"
+          "oklch(15% 0.006 302.6)",
+          "oklch(25% 0.009 302.6)",
+          "oklch(37% 0.012 302.6)",
+          "oklch(49% 0.015 302.6)",
+          "oklch(61% 0.014 302.6)",
+          "oklch(73% 0.011 302.6)",
+          "oklch(85% 0.007 302.6)",
+          "oklch(95% 0.002 302.6)"
         ]
       },
-      "row-navy": {
+      "row-dark": {
         "role": "neutral",
-        "displayName": "Row Navy",
+        "displayName": "Row Charcoal",
         "tonalRamp": [
-          "oklch(15% 0.025 259.0)",
-          "oklch(25% 0.034 259.0)",
-          "oklch(37% 0.047 259.0)",
-          "oklch(49% 0.059 259.0)",
-          "oklch(61% 0.055 259.0)",
-          "oklch(73% 0.043 259.0)",
-          "oklch(85% 0.027 259.0)",
-          "oklch(95% 0.010 259.0)"
+          "oklch(15% 0.006 304.8)",
+          "oklch(25% 0.008 304.8)",
+          "oklch(37% 0.011 304.8)",
+          "oklch(49% 0.014 304.8)",
+          "oklch(61% 0.013 304.8)",
+          "oklch(73% 0.010 304.8)",
+          "oklch(85% 0.006 304.8)",
+          "oklch(95% 0.002 304.8)"
         ]
       },
-      "raised-navy": {
+      "raised-dark": {
         "role": "neutral",
-        "displayName": "Raised Navy",
+        "displayName": "Raised Charcoal",
         "tonalRamp": [
-          "oklch(15% 0.029 257.0)",
-          "oklch(25% 0.039 257.0)",
-          "oklch(37% 0.054 257.0)",
-          "oklch(49% 0.068 257.0)",
-          "oklch(61% 0.063 257.0)",
-          "oklch(73% 0.049 257.0)",
-          "oklch(85% 0.031 257.0)",
-          "oklch(95% 0.012 257.0)"
+          "oklch(15% 0.006 302.5)",
+          "oklch(25% 0.009 302.5)",
+          "oklch(37% 0.012 302.5)",
+          "oklch(49% 0.015 302.5)",
+          "oklch(61% 0.014 302.5)",
+          "oklch(73% 0.011 302.5)",
+          "oklch(85% 0.007 302.5)",
+          "oklch(95% 0.003 302.5)"
         ]
       },
-      "border-blue": {
+      "border": {
         "role": "neutral",
-        "displayName": "Border Blue",
+        "displayName": "Border",
         "tonalRamp": [
-          "oklch(15% 0.030 255.2)",
-          "oklch(25% 0.042 255.2)",
-          "oklch(37% 0.058 255.2)",
-          "oklch(49% 0.072 255.2)",
-          "oklch(61% 0.067 255.2)",
-          "oklch(73% 0.052 255.2)",
-          "oklch(85% 0.033 255.2)",
-          "oklch(95% 0.012 255.2)"
+          "oklch(15% 0.012 302.3)",
+          "oklch(25% 0.017 302.3)",
+          "oklch(37% 0.024 302.3)",
+          "oklch(49% 0.029 302.3)",
+          "oklch(61% 0.027 302.3)",
+          "oklch(73% 0.021 302.3)",
+          "oklch(85% 0.013 302.3)",
+          "oklch(95% 0.005 302.3)"
         ]
       },
-      "divider-blue": {
+      "divider-dark": {
         "role": "neutral",
-        "displayName": "Divider Blue",
+        "displayName": "Divider",
         "tonalRamp": [
-          "oklch(15% 0.024 258.0)",
-          "oklch(25% 0.033 258.0)",
-          "oklch(37% 0.046 258.0)",
-          "oklch(49% 0.058 258.0)",
-          "oklch(61% 0.054 258.0)",
-          "oklch(73% 0.042 258.0)",
-          "oklch(85% 0.026 258.0)",
-          "oklch(95% 0.010 258.0)"
+          "oklch(15% 0.010 302.7)",
+          "oklch(25% 0.013 302.7)",
+          "oklch(37% 0.019 302.7)",
+          "oklch(49% 0.023 302.7)",
+          "oklch(61% 0.022 302.7)",
+          "oklch(73% 0.017 302.7)",
+          "oklch(85% 0.010 302.7)",
+          "oklch(95% 0.004 302.7)"
         ]
       },
-      "warm-white": {
+      "text-dark": {
         "role": "neutral",
-        "displayName": "Warm White",
+        "displayName": "Light Text",
         "tonalRamp": [
-          "oklch(15% 0.002 95.1)",
-          "oklch(25% 0.003 95.1)",
-          "oklch(37% 0.004 95.1)",
-          "oklch(49% 0.005 95.1)",
-          "oklch(61% 0.005 95.1)",
-          "oklch(73% 0.004 95.1)",
-          "oklch(85% 0.002 95.1)",
-          "oklch(95% 0.001 95.1)"
+          "oklch(15% 0.001 308.4)",
+          "oklch(25% 0.002 308.4)",
+          "oklch(37% 0.002 308.4)",
+          "oklch(49% 0.003 308.4)",
+          "oklch(61% 0.003 308.4)",
+          "oklch(73% 0.002 308.4)",
+          "oklch(85% 0.001 308.4)",
+          "oklch(95% 0.000 308.4)"
         ]
       },
-      "muted-sky": {
+      "muted-dark": {
         "role": "neutral",
-        "displayName": "Muted Sky",
+        "displayName": "Muted Text",
         "tonalRamp": [
-          "oklch(15% 0.024 244.4)",
-          "oklch(25% 0.033 244.4)",
-          "oklch(37% 0.045 244.4)",
-          "oklch(49% 0.056 244.4)",
-          "oklch(61% 0.052 244.4)",
-          "oklch(73% 0.040 244.4)",
-          "oklch(85% 0.025 244.4)",
-          "oklch(95% 0.010 244.4)"
+          "oklch(15% 0.005 301.2)",
+          "oklch(25% 0.007 301.2)",
+          "oklch(37% 0.010 301.2)",
+          "oklch(49% 0.013 301.2)",
+          "oklch(61% 0.012 301.2)",
+          "oklch(73% 0.009 301.2)",
+          "oklch(85% 0.006 301.2)",
+          "oklch(95% 0.002 301.2)"
         ]
       },
       "tonal-button": {
         "role": "neutral",
         "displayName": "Tonal Button",
         "tonalRamp": [
-          "oklch(15% 0.022 259.0)",
-          "oklch(25% 0.030 259.0)",
-          "oklch(37% 0.041 259.0)",
-          "oklch(49% 0.051 259.0)",
-          "oklch(61% 0.048 259.0)",
-          "oklch(73% 0.037 259.0)",
-          "oklch(85% 0.023 259.0)",
-          "oklch(95% 0.009 259.0)"
+          "oklch(15% 0.002 308.2)",
+          "oklch(25% 0.002 308.2)",
+          "oklch(37% 0.003 308.2)",
+          "oklch(49% 0.004 308.2)",
+          "oklch(61% 0.004 308.2)",
+          "oklch(73% 0.003 308.2)",
+          "oklch(85% 0.002 308.2)",
+          "oklch(95% 0.001 308.2)"
         ]
       },
       "row-selection": {
         "role": "neutral",
         "displayName": "Row Selection",
         "tonalRamp": [
-          "oklch(15% 0.031 257.7)",
-          "oklch(25% 0.042 257.7)",
-          "oklch(37% 0.058 257.7)",
-          "oklch(49% 0.073 257.7)",
-          "oklch(61% 0.068 257.7)",
-          "oklch(73% 0.052 257.7)",
-          "oklch(85% 0.033 257.7)",
-          "oklch(95% 0.012 257.7)"
+          "oklch(15% 0.009 296.7)",
+          "oklch(25% 0.012 296.7)",
+          "oklch(37% 0.017 296.7)",
+          "oklch(49% 0.021 296.7)",
+          "oklch(61% 0.020 296.7)",
+          "oklch(73% 0.015 296.7)",
+          "oklch(85% 0.010 296.7)",
+          "oklch(95% 0.004 296.7)"
         ]
       }
     },
@@ -289,7 +289,7 @@
       "refersTo": "button-tonal",
       "description": "A compact routine action for connecting, refreshing, or stopping an operation.",
       "html": "<button class=\"ds-tonal\" type=\"button\">Refresh</button>",
-      "css": ".ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}"
+      "css": ".ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #857e91;border-radius:8px;background:#151416;color:#f5f4f6;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#25242b}.ds-tonal:active{background:#302f39}.ds-tonal:focus-visible{outline:2px solid #b6b3e5;outline-offset:2px}.ds-tonal:disabled{opacity:.55}"
     },
     {
       "name": "Direction Button",
@@ -297,22 +297,22 @@
       "refersTo": "button-direction",
       "description": "An enabled arrow points toward the destination with the action label below.",
       "html": "<div class=\"ds-direction\"><button class=\"ds-arrow\" type=\"button\" aria-label=\"Download\" title=\"Download the selected remote file to the local folder.\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 15 15\" aria-hidden=\"true\"><path d=\"M3.5 7.5 12.5 2.5v10Z\" fill=\"currentColor\"/></svg></button><span>Download</span></div>",
-      "css": ".ds-direction{display:grid;justify-items:center;gap:7px;background:#071833;color:#fffefa;font:600 15px/15px Inter,sans-serif}.ds-arrow{box-sizing:border-box;width:35px;height:35px;display:grid;place-items:center;border:1px solid #2a476c;border-radius:8px;background:#4f97e9;color:#030b20}.ds-arrow:hover{background:#78b8f4}.ds-arrow:active{background:#3791db}.ds-arrow:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-arrow:disabled{background:#182841;color:#fffefa;opacity:.55}"
+      "css": ".ds-direction{display:grid;justify-items:center;gap:7px;background:#211e24;color:#f5f4f6;font:600 15px/15px Inter,sans-serif}.ds-arrow{box-sizing:border-box;width:35px;height:35px;display:grid;place-items:center;border:1px solid #857e91;border-radius:8px;background:#b6b3e5;color:#211e24}.ds-arrow:hover{background:#dad9f2}.ds-arrow:active{background:#918dd8}.ds-arrow:focus-visible{outline:2px solid #b6b3e5;outline-offset:2px}.ds-arrow:disabled{background:#151416;color:#f5f4f6;opacity:.55}"
     },
     {
       "name": "Address Field",
       "kind": "input",
       "refersTo": "address-field",
-      "description": "A navy field for entering the host or a full local folder path.",
+      "description": "A charcoal field for entering the host or a full local folder path.",
       "html": "<input class=\"ds-address\" type=\"text\" aria-label=\"Host\" placeholder=\"ssh://user@host or rsync://user@host/\">",
-      "css": ".ds-address{box-sizing:border-box;min-width:0;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#fffefa;caret-color:#4f97e9;font:400 15px/15px Inter,sans-serif}.ds-address::placeholder{color:#b0d3f1}.ds-address:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-address:disabled{opacity:.55}"
+      "css": ".ds-address{box-sizing:border-box;min-width:0;padding:6px 9px;min-height:29px;border:1px solid #857e91;border-radius:8px;background:#2d2a32;color:#f5f4f6;caret-color:#b6b3e5;font:400 15px/15px Inter,sans-serif}.ds-address::placeholder{color:#c8c5ce}.ds-address:focus-visible{outline:2px solid #b6b3e5;outline-offset:2px}.ds-address:disabled{opacity:.55}"
     },
     {
       "name": "Folder Navigation",
       "kind": "nav",
       "description": "Up and Refresh sit beside the current folder path.",
       "html": "<nav class=\"ds-folder-tools\" aria-label=\"Local folder\"><button class=\"ds-tonal\" type=\"button\">Up</button><button class=\"ds-tonal\" type=\"button\">Refresh</button><input class=\"ds-address\" type=\"text\" aria-label=\"Local path\" value=\"C:\\Projects\"></nav>",
-      "css": ".ds-folder-tools{display:flex;gap:8px;background:#071833}.ds-folder-tools .ds-address{flex:1}.ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}.ds-address{box-sizing:border-box;min-width:0;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#fffefa;caret-color:#4f97e9;font:400 15px/15px Inter,sans-serif}.ds-address::placeholder{color:#b0d3f1}.ds-address:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-address:disabled{opacity:.55}"
+      "css": ".ds-folder-tools{display:flex;gap:8px;background:#211e24}.ds-folder-tools .ds-address{flex:1}.ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #857e91;border-radius:8px;background:#151416;color:#f5f4f6;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#25242b}.ds-tonal:active{background:#302f39}.ds-tonal:focus-visible{outline:2px solid #b6b3e5;outline-offset:2px}.ds-tonal:disabled{opacity:.55}.ds-address{box-sizing:border-box;min-width:0;padding:6px 9px;min-height:29px;border:1px solid #857e91;border-radius:8px;background:#2d2a32;color:#f5f4f6;caret-color:#b6b3e5;font:400 15px/15px Inter,sans-serif}.ds-address::placeholder{color:#c8c5ce}.ds-address:focus-visible{outline:2px solid #b6b3e5;outline-offset:2px}.ds-address:disabled{opacity:.55}"
     },
     {
       "name": "File Pane and Selected Row",
@@ -320,36 +320,36 @@
       "refersTo": "workspace-panel",
       "description": "A framed workspace pane holds a flat table with full-width selection and a text status.",
       "html": "<section class=\"ds-file-pane\"><h3>Remote files</h3><table class=\"ds-files\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\">Size</th><th scope=\"col\">Modified</th><th scope=\"col\">Sync status</th></tr></thead><tbody><tr class=\"ds-selected-file\" tabindex=\"0\"><td><svg width=\"15\" height=\"15\" viewBox=\"0 0 15 15\" aria-hidden=\"true\"><path d=\"M2 14.5V.5h7l4 4v10ZM9 .5v4h4\" fill=\"none\" stroke=\"currentColor\"/></svg>archive.zip</td><td>12.0 MiB</td><td>5m ago</td><td class=\"ds-difference\">Different</td></tr></tbody></table></section>",
-      "css": ".ds-file-pane{padding:10px 14px;border:1px solid #2a476c;border-radius:8px;background:#071833;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-file-pane h3{margin:0 0 7px;font:600 19px/19px Inter,sans-serif}.ds-files{width:100%;border-collapse:collapse}.ds-files th,.ds-files td{padding:5px 6px;text-align:left;border-bottom:1px solid #162945}.ds-files th{font-weight:400;background:#082952}.ds-selected-file{background:#132c50}.ds-selected-file:hover{background:#153157}.ds-selected-file:focus-visible{outline:2px solid #4f97e9;outline-offset:-2px}.ds-files svg{margin-right:6px;vertical-align:middle;color:#b0d3f1}.ds-difference{color:#c1b8ff}"
+      "css": ".ds-file-pane{padding:10px 14px;border:1px solid #857e91;border-radius:8px;background:#211e24;color:#f5f4f6;font:400 15px/15px Inter,sans-serif}.ds-file-pane h3{margin:0 0 7px;font:600 19px/19px Inter,sans-serif}.ds-files{width:100%;border-collapse:collapse}.ds-files th,.ds-files td{padding:5px 6px;text-align:left;border-bottom:1px solid #3e3946}.ds-files th{font-weight:400;background:#322f37}.ds-selected-file{background:#393642}.ds-selected-file:hover{background:#444052}.ds-selected-file:focus-visible{outline:2px solid #b6b3e5;outline-offset:-2px}.ds-files svg{margin-right:6px;vertical-align:middle;color:#c8c5ce}.ds-difference{color:#ebc8f4}"
     },
     {
       "name": "Download Rate Plot",
       "kind": "custom",
       "refersTo": "throughput-plot",
-      "description": "A download-rate trace with a 60-second caption and gold during a download.",
+      "description": "A download-rate trace with a 60-second caption and orange during a download.",
       "html": "<figure class=\"ds-plot\"><svg viewBox=\"0 0 220 28\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0 26H185L195 5l8 4 8-5 9 2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/></svg></figure>",
-      "css": ".ds-plot{position:relative;box-sizing:border-box;height:29px;margin:0;border:1px solid #2a476c;border-radius:8px;background:#11294a;color:#ffb604;font:400 15px/15px Inter,sans-serif}.ds-plot svg{position:absolute;inset:5px 7px 3px;width:calc(100% - 14px);height:calc(100% - 8px)}.ds-plot:hover{color:#fffefa}"
+      "css": ".ds-plot{position:relative;box-sizing:border-box;height:29px;margin:0;border:1px solid #857e91;border-radius:8px;background:#2d2a32;color:#e6aa7f;font:400 15px/15px Inter,sans-serif}.ds-plot svg{position:absolute;inset:5px 7px 3px;width:calc(100% - 14px);height:calc(100% - 8px)}.ds-plot:hover{color:#f5f4f6}"
     },
     {
       "name": "Transfer Progress",
       "kind": "custom",
       "refersTo": "transfer-progress",
-      "description": "A gold active progress fill puts the percentage next to the current position.",
+      "description": "A orange active progress fill puts the percentage next to the current position.",
       "html": "<div class=\"ds-progress\" role=\"progressbar\" aria-label=\"Transfer\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"39\"><span class=\"ds-progress-track\"><span class=\"ds-progress-fill\"></span></span><span>39%</span></div>",
-      "css": ".ds-progress{display:flex;align-items:center;box-sizing:border-box;height:29px;gap:8px;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-progress-track{flex:1;box-sizing:border-box;height:100%;overflow:hidden;border:1px solid #2a476c;border-radius:8px;background:#11294a}.ds-progress-fill{display:block;width:39%;height:100%;background:#ffb604}"
+      "css": ".ds-progress{display:flex;align-items:center;box-sizing:border-box;height:29px;gap:8px;color:#f5f4f6;font:400 15px/15px Inter,sans-serif}.ds-progress-track{flex:1;box-sizing:border-box;height:100%;overflow:hidden;border:1px solid #857e91;border-radius:8px;background:#2d2a32}.ds-progress-fill{display:block;width:39%;height:100%;background:#e6aa7f}"
     },
     {
       "name": "Replacement Prompt",
       "kind": "custom",
       "refersTo": "modal",
-      "description": "A navy modal groups the destination warning with its two labeled actions.",
+      "description": "A charcoal modal groups the destination warning with its two labeled actions.",
       "html": "<section class=\"ds-prompt\" aria-label=\"Replace destination file?\"><header>Replace destination file?</header><div class=\"ds-prompt-body\"><p>archive.zip</p><p>The destination copy is as new as the selected file or newer.</p><div class=\"ds-prompt-actions\"><button class=\"ds-tonal\" type=\"button\">Replace file</button><button class=\"ds-tonal\" type=\"button\">Cancel</button></div></div></section>",
-      "css": ".ds-prompt{overflow:hidden;border:1px solid #2a476c;border-radius:12px;background:#071833;color:#fffefa;font:400 15px/15px Inter,sans-serif}.ds-prompt header{padding:5px 8px;background:#11294a}.ds-prompt-body{padding:10px 14px}.ds-prompt-body p{margin:0 0 7px}.ds-prompt-actions{display:flex;gap:8px}.ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #2a476c;border-radius:8px;background:#182841;color:#fffefa;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#26354c}.ds-tonal:active{background:#26446b}.ds-tonal:focus-visible{outline:2px solid #4f97e9;outline-offset:2px}.ds-tonal:disabled{opacity:.55}"
+      "css": ".ds-prompt{overflow:hidden;border:1px solid #857e91;border-radius:12px;background:#211e24;color:#f5f4f6;font:400 15px/15px Inter,sans-serif}.ds-prompt header{padding:5px 8px;background:#2d2a32}.ds-prompt-body{padding:10px 14px}.ds-prompt-body p{margin:0 0 7px}.ds-prompt-actions{display:flex;gap:8px}.ds-tonal{box-sizing:border-box;padding:6px 9px;min-height:29px;border:1px solid #857e91;border-radius:8px;background:#151416;color:#f5f4f6;font:600 15px/15px Inter,sans-serif}.ds-tonal:hover{background:#25242b}.ds-tonal:active{background:#302f39}.ds-tonal:focus-visible{outline:2px solid #b6b3e5;outline-offset:2px}.ds-tonal:disabled{opacity:.55}"
     }
   ],
   "narrative": {
     "northStar": "The file transfer console",
-    "overview": "The Windows desktop workspace carries the Plan B Foundation reference into a two-pane file manager. The dark theme uses midnight navy and warm white. The light theme uses warm-white file panes, pale blue headers, and navy text. Blue marks focus and available transfer directions. Gold draws the eye to active transfers. [Plan B Foundation branding guide](https://plan-b.foundation/branding/)\n\nCompact controls and flat surfaces put the file lists first. Matching local and remote table layouts make the two sides easy to scan. A narrow direction rail connects them and a persistent strip keeps transfer status in view.",
+    "overview": "The desktop workspace uses Dyne.org's charcoal and warm neutrals. Dark mode uses charcoal surfaces and light text. Light mode uses cream around white file panes. Violet marks focus and available transfer directions. Orange marks active transfers. [Dyne.org branding guide](https://dyne.org/branding/)\n\nCompact controls and flat surfaces put the file lists first. Matching local and remote table layouts make the two sides easy to scan. A narrow direction rail connects them and a persistent strip keeps transfer status in view.",
     "keyCharacteristics": [
       "Flat surfaces with thin borders and softly rounded frames.",
       "Matching file tables with plain-language comparison labels.",
@@ -372,7 +372,7 @@
       "Do pair each direction arrow with its action label and make unavailable actions visibly subdued."
     ],
     "donts": [
-      "Don't use the Civic Sky fill for routine toolbar actions.",
+      "Don't use the Focus Violet fill for routine toolbar actions.",
       "Don't use comparison color as the sole state indicator."
     ]
   }

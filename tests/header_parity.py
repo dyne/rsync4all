@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2026 by Plan-B Foundation
+# Copyright (C) 2026 by Dyne.org
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Compare the portable generator with the AWK scripts from upstream rsync."""

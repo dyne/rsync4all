@@ -1,8 +1,9 @@
-# Copyright (C) 2026 by Plan-B Foundation
+# Copyright (C) 2026 by Dyne.org
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Smoke-test the installed Unix CLI and its companion's listing format."""
 
+import json
 import os
 from pathlib import Path
 import socket
@@ -20,7 +21,13 @@ def main(binary, version):
         return subprocess.check_output([binary, *args], env=environment, timeout=30)
 
     expected = f"rsync4all  version {version or '3.5.2'}  protocol version"
-    assert expected.encode() in run("--version")
+    version_text = run("--version")
+    assert expected.encode() in version_text
+    assert b"Copyright (C) 2026 by Dyne.org" in version_text
+    version_info = json.loads(run("--version", "--version"))
+    assert version_info["project_copyright"] == "Copyright (C) 2026 by Dyne.org"
+    assert version_info["project_url"] == "https://github.com/dyne/rsync4all"
+    assert "Andrew Tridgell" in version_info["copyright"]
     with tempfile.TemporaryDirectory(prefix="rsync4all-smoke-") as directory:
         source = Path(directory, "source")
         destination = Path(directory, "destination")

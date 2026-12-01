@@ -1,4 +1,4 @@
-// Copyright (C) 2026 by Plan-B Foundation
+// Copyright (C) 2026 by Dyne.org
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app.h"
@@ -48,20 +48,20 @@ struct Palette {
 };
 
 const Palette dark_palette{
-    .canvas = color(0x030b20), .surface = color(0x071833), .header = color(0x082952),
-    .row = color(0x0b1d39), .raised = color(0x11294a), .border = color(0x2a476c), .divider = color(0x162945),
-    .text = color(0xfffefa), .muted = color(0xb0d3f1), .accent = color(0x4f97e9),
-    .accent_hover = color(0x78b8f4), .accent_pressed = color(0x3791db), .on_accent = color(0x030b20),
-    .transfer = color(0xffb604), .progress = color(0xffb604), .match = color(0x8bdeb2),
-    .difference = color(0xc1b8ff), .error = color(0xffa0aa),
+    .canvas = color(0x0f0f0f), .surface = color(0x211e24), .header = color(0x322f37),
+    .row = color(0x26232a), .raised = color(0x2d2a32), .border = color(0x857e91), .divider = color(0x3e3946),
+    .text = color(0xf5f4f6), .muted = color(0xc8c5ce), .accent = color(0xb6b3e5),
+    .accent_hover = color(0xdad9f2), .accent_pressed = color(0x918dd8), .on_accent = color(0x211e24),
+    .transfer = color(0xe6aa7f), .progress = color(0xe6aa7f), .match = color(0x8fd6cf),
+    .difference = color(0xebc8f4), .error = color(0xffa0aa),
 };
 const Palette light_palette{
-    .canvas = color(0xf1f4f8), .surface = color(0xfffefa), .header = color(0xe7eff8),
-    .row = color(0xf3f7fc), .raised = color(0xeaf1f8), .border = color(0x9fb0c5), .divider = color(0xcfdaea),
-    .text = color(0x102542), .muted = color(0x405d7a), .accent = color(0x2365a6),
-    .accent_hover = color(0x19578e), .accent_pressed = color(0x12416e), .on_accent = color(0xfffefa),
-    .transfer = color(0x815000), .progress = color(0xb77600), .match = color(0x1c6848),
-    .difference = color(0x594b9a), .error = color(0xa52643),
+    .canvas = color(0xffeedd), .surface = color(0xfffcf8), .header = color(0xf6e6d5),
+    .row = color(0xfff7ef), .raised = color(0xfbf1ea), .border = color(0x857e91), .divider = color(0xdfcfc4),
+    .text = color(0x211e24), .muted = color(0x645e6e), .accent = color(0x393498),
+    .accent_hover = color(0x2b2772), .accent_pressed = color(0x1d1a4c), .on_accent = color(0xffffff),
+    .transfer = color(0x6a3915), .progress = color(0xaa5b22), .match = color(0x23615b),
+    .difference = color(0x71427c), .error = color(0xa52643),
 };
 Palette palette = dark_palette;
 float dpi_scale = 1.f;

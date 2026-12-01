@@ -1,41 +1,41 @@
 ---
 name: rsync4all
-description: A Windows workspace for comparing and transferring files.
+description: A desktop workspace for comparing and transferring files.
 colors:
-  primary: "#4f97e9"
-  sky-hover: "#78b8f4"
-  sky-pressed: "#3791db"
-  gold: "#ffb604"
-  match-green: "#8bdeb2"
+  primary: "#b6b3e5"
+  violet-hover: "#dad9f2"
+  violet-pressed: "#918dd8"
+  transfer-orange: "#e6aa7f"
+  match-green: "#8fd6cf"
   conflict-pink: "#ffa0aa"
-  difference-lilac: "#c1b8ff"
-  midnight-ink: "#030b20"
-  panel-navy: "#071833"
-  header-navy: "#082952"
-  row-navy: "#0b1d39"
-  raised-navy: "#11294a"
-  border-blue: "#2a476c"
-  divider-blue: "#162945"
-  warm-white: "#fffefa"
-  muted-sky: "#b0d3f1"
-  tonal-button: "#182841"
-  row-selection: "#132c50"
-  light-canvas: "#f1f4f8"
-  light-surface: "#fffefa"
-  light-header: "#e7eff8"
-  light-row: "#f3f7fc"
-  light-raised: "#eaf1f8"
-  light-border: "#9fb0c5"
-  light-divider: "#cfdaea"
-  light-ink: "#102542"
-  light-muted: "#405d7a"
-  light-accent: "#2365a6"
-  light-accent-hover: "#19578e"
-  light-accent-pressed: "#12416e"
-  light-transfer: "#815000"
-  light-progress: "#b77600"
-  light-match: "#1c6848"
-  light-difference: "#594b9a"
+  difference-lilac: "#ebc8f4"
+  canvas-dark: "#0f0f0f"
+  panel-dark: "#211e24"
+  header-dark: "#322f37"
+  row-dark: "#26232a"
+  raised-dark: "#2d2a32"
+  border: "#857e91"
+  divider-dark: "#3e3946"
+  text-dark: "#f5f4f6"
+  muted-dark: "#c8c5ce"
+  tonal-button: "#151416"
+  row-selection: "#393642"
+  light-canvas: "#ffeedd"
+  light-surface: "#fffcf8"
+  light-header: "#f6e6d5"
+  light-row: "#fff7ef"
+  light-raised: "#fbf1ea"
+  light-border: "#857e91"
+  light-divider: "#dfcfc4"
+  light-ink: "#211e24"
+  light-muted: "#645e6e"
+  light-accent: "#393498"
+  light-accent-hover: "#2b2772"
+  light-accent-pressed: "#1d1a4c"
+  light-transfer: "#6a3915"
+  light-progress: "#aa5b22"
+  light-match: "#23615b"
+  light-difference: "#71427c"
   light-error: "#a52643"
 typography:
   display:
@@ -69,47 +69,47 @@ spacing:
 components:
   button-tonal:
     backgroundColor: "{colors.tonal-button}"
-    textColor: "{colors.warm-white}"
+    textColor: "{colors.text-dark}"
     typography: "{typography.control}"
     rounded: "{rounded.frame}"
     padding: "7px 10px"
   button-direction:
     backgroundColor: "{colors.primary}"
-    textColor: "{colors.midnight-ink}"
+    textColor: "{colors.panel-dark}"
     rounded: "{rounded.frame}"
     typography: "{typography.control}"
     size: "35px"
   button-direction-hover:
-    backgroundColor: "{colors.sky-hover}"
+    backgroundColor: "{colors.violet-hover}"
   button-direction-pressed:
-    backgroundColor: "{colors.sky-pressed}"
+    backgroundColor: "{colors.violet-pressed}"
   address-field:
-    backgroundColor: "{colors.raised-navy}"
-    textColor: "{colors.warm-white}"
+    backgroundColor: "{colors.raised-dark}"
+    textColor: "{colors.text-dark}"
     typography: "{typography.body}"
     rounded: "{rounded.frame}"
     padding: "7px 10px"
   workspace-panel:
-    backgroundColor: "{colors.panel-navy}"
+    backgroundColor: "{colors.panel-dark}"
     rounded: "{rounded.frame}"
     padding: "10px 14px"
   selected-file-row:
     backgroundColor: "{colors.row-selection}"
-    textColor: "{colors.warm-white}"
+    textColor: "{colors.text-dark}"
     typography: "{typography.body}"
   throughput-plot:
-    backgroundColor: "{colors.raised-navy}"
-    textColor: "{colors.warm-white}"
+    backgroundColor: "{colors.raised-dark}"
+    textColor: "{colors.text-dark}"
     rounded: "{rounded.frame}"
     height: "29px"
   transfer-progress:
-    backgroundColor: "{colors.raised-navy}"
-    textColor: "{colors.warm-white}"
+    backgroundColor: "{colors.raised-dark}"
+    textColor: "{colors.text-dark}"
     typography: "{typography.body}"
     rounded: "{rounded.frame}"
   modal:
-    backgroundColor: "{colors.panel-navy}"
-    textColor: "{colors.warm-white}"
+    backgroundColor: "{colors.panel-dark}"
+    textColor: "{colors.text-dark}"
     rounded: "{rounded.dialog}"
 ---
 
@@ -119,7 +119,7 @@ components:
 
 **Creative North Star: "The file transfer console"**
 
-The Windows desktop workspace carries the Plan B Foundation reference into a two-pane file manager. The dark theme uses midnight navy and warm white. The light theme uses warm-white file panes, pale blue headers, and navy text. Blue marks focus and available transfer directions. Gold draws the eye to active transfers. [Plan B Foundation branding guide](https://plan-b.foundation/branding/)
+The desktop workspace uses Dyne.org's charcoal and warm neutrals. Dark mode uses charcoal surfaces and light text. Light mode uses cream around white file panes. Violet marks focus and available transfer directions. Orange marks active transfers. [Dyne.org branding guide](https://dyne.org/branding/)
 
 Compact controls and flat surfaces put the file lists first. Matching local and remote table layouts make the two sides easy to scan. A narrow direction rail connects them and a persistent strip keeps transfer status in view.
 
@@ -133,37 +133,37 @@ Compact controls and flat surfaces put the file lists first. Matching local and 
 
 ### Primary
 
-- **Civic Sky** marks available transfer arrows, keyboard focus, and folder outlines. Direction buttons use lighter sky on hover and deeper blue when pressed.
+- **Focus Violet** marks available transfer arrows, keyboard focus, and folder outlines. Direction buttons use lighter violet on hover and deeper violet when pressed.
 
 ### Secondary
 
-- **Gold** marks active transfer progress and the current download filename, speed, and throughput trace. The progress fill returns to Civic Sky after the transfer, and the speed and trace use Muted Sky when idle.
+- **Transfer Orange** marks active transfer progress and the current download filename, speed, and throughput trace. The progress fill returns to Focus Violet after the transfer, and the speed and trace use Muted Text when idle.
 - **Match Green** marks `Matches`.
 - **Difference Lilac** marks `Different`.
 - **Conflict Pink** marks `Conflict` and error messages.
 
 ### Neutral
 
-- **Midnight Ink** surrounds the workspace and colors the arrow glyph on an enabled direction button.
-- **Panel Navy**, **Header Navy**, and **Row Navy** distinguish containers, table headers, and alternating rows.
-- **Raised Navy** fills address fields, the progress track, and the throughput plot. **Tonal Button** is the neutral fill for routine actions.
-- **Border Blue** outlines panels and controls. **Divider Blue** separates table cells. **Row Selection** tints the full width of the selected row.
-- **Warm White** carries headings, controls, file names, and metadata. **Muted Sky** carries secondary labels, empty states, and `Only here`.
+- **Charcoal Canvas** surrounds the workspace.
+- **Panel Charcoal**, **Header Charcoal**, and **Row Charcoal** distinguish containers, table headers, and alternating rows.
+- **Raised Charcoal** fills address fields, the progress track, and the throughput plot. **Tonal Button** is the neutral fill for routine actions.
+- **Border** outlines panels and controls. **Divider** separates table cells. **Row Selection** tints the full width of the selected row.
+- **Light Text** carries headings, controls, file names, and metadata. **Muted Text** carries secondary labels, empty states, and `Only here`.
 
 **The Labeled Status Rule.** Pair comparison color with the visible text `Matches`, `Different`, `Only here`, or `Conflict`.
 
-Light mode uses deeper blue for active controls and dark amber for transfer text and the rate trace. The amber progress fill has the percentage beside it. Green, lilac, and pink keep their comparison meanings with darker tones on pale surfaces.
+Light mode uses deep violet for active controls and burnt orange for transfer text and the rate trace. The orange progress fill has the percentage beside it. Green, lilac, and pink keep their comparison meanings with darker tones on pale surfaces.
 
 ## Typography
 
-Inter is embedded in the Windows application in Regular and SemiBold. Sizes here and in the layout describe the base at 100% Windows scaling.
+Inter is embedded in the desktop app in Regular and SemiBold. Sizes here and in the layout describe the base at 100% display scaling.
 
 - **Display** (23 px, 600) gives the `rsync4all` name a clear place in the connection bar.
 - **Title** (19 px, 600) identifies the Local files and Remote files panes.
 - **Body** (15 px, 400) serves table headers and rows, paths, status and dialog copy.
 - **Control** (15 px, 600) serves button labels and the text below directional arrows.
 
-Font size can range from 12 to 20 px before Windows display scaling. Headings and controls scale with the body so the hierarchy stays intact.
+Font size can range from 12 to 20 px before display scaling. Headings and controls scale with the body so the hierarchy stays intact.
 
 ## Layout
 
@@ -177,7 +177,7 @@ With larger fonts, narrow file panes scroll horizontally to keep the filename an
 
 ## Elevation & Depth
 
-The workspace uses flat fills and thin outlines to define its levels. Raised Navy distinguishes interactive fields and chart frames within the panels. A dimmed backdrop separates modal prompts from the workspace.
+The workspace uses flat fills and thin outlines to define its levels. Raised Charcoal distinguishes interactive fields and chart frames within the panels. A dimmed backdrop separates modal prompts from the workspace.
 
 **The Flat Panels Rule.** Use surface fills and thin outlines to define panels. Keep shadows off workspace panels.
 
@@ -189,19 +189,19 @@ Controls and panels share soft corners (8 px). Modal frames use a slightly large
 
 ### Buttons
 
-Routine actions such as Connect, Up, Refresh, and Stop use a neutral fill with a thin blue border, soft corners, and a warm-white text label. Hover lightens the fill and the pressed state brings in blue. Keyboard navigation uses a Civic Sky focus indicator. Disabled controls and their labels are subdued.
+Routine actions such as Connect, Up, Refresh, and Stop use a neutral fill with a thin border, soft corners, and a text label. Hover lightens the fill and the pressed state adds a violet tint. Keyboard navigation uses a Focus Violet focus indicator. Disabled controls and their labels are subdued.
 
 ### Inputs and folder navigation
 
-The Host field and pane path controls use Raised Navy with a blue outline. The local path accepts a full folder path. The remote path displays the current location read-only. Long inactive paths elide from the left and reveal the full path on hover. Each pane groups its Up and Refresh buttons beside the path. Editable inputs show a Civic Sky caret.
+The Host field and pane path controls use a raised surface with a thin outline. The local path accepts a full folder path. The remote path displays the current location read-only. Long inactive paths elide from the left and reveal the full path on hover. Each pane groups its Up and Refresh buttons beside the path. Editable inputs show a Focus Violet caret.
 
 ### File table and workspace panel
 
-Pane content sits inside a thin outlined navy panel. Tables use a navy header, subdued cell dividers, and alternating rows. Selection spans the full row. Every row starts with a drawn file or folder icon. Folder or module rows open on double-click or keyboard confirmation. The remote module list uses a single `Module` column.
+Pane content sits inside a panel with a thin outline. Tables use a shaded header, subdued cell dividers, and alternating rows. Selection spans the full row. Every row starts with a drawn file or folder icon. Folder or module rows open on double-click or keyboard confirmation. The remote module list uses a single `Module` column.
 
 ### Transfer direction
 
-The rail centers two labeled square buttons (35 px at the default font size) and places Compare between them. Download points left, toward Local files. Upload points right, toward Remote files. An eligible selection gives its direction a blue fill and a contrasting triangle. An unavailable direction keeps its label and appears subdued. Available directional buttons show a tooltip naming the source and destination.
+The rail centers two labeled square buttons (35 px at the default font size) and places Compare between them. Download points left, toward Local files. Upload points right, toward Remote files. An eligible selection gives its direction a violet fill and a contrasting triangle. An unavailable direction keeps its label and appears subdued. Available directional buttons show a tooltip naming the source and destination.
 
 ### File comparison
 
@@ -213,15 +213,15 @@ The status, progress, percentage, current download rate, and plot share a single
 
 ### Modal prompts
 
-Authentication, file comparison, file replacement confirmation, and rsync details use Panel Navy on a dimmed workspace. A password request opens at a stable size and focuses the masked input. Long authentication messages scroll above the controls. Escape cancels authentication or replacement and closes comparison or details.
+Authentication, file comparison, file replacement confirmation, and rsync details use the panel color on a dimmed workspace. A password request opens at a stable size and focuses the masked input. Long authentication messages scroll above the controls. Escape cancels authentication or replacement and closes comparison or details.
 
 ### Appearance settings
 
-Settings opens from the connection bar with the project name, copyright notice, and build version above the Appearance controls. The Theme and Font size controls preview changes immediately while the dialog stays open. System is the default and follows the Windows app theme. Light and Dark override it. The dialog keeps Close reachable at the largest font size.
+Settings opens from the connection bar with the project name, copyright notice, and build version above the Appearance controls. The Theme and Font size controls preview changes immediately while the dialog stays open. System is the default and follows the OS theme when available. Light and Dark override it. The dialog keeps Close reachable at the largest font size.
 
 ## Do's and Don'ts
 
 - **Do** keep the metadata columns and comparison labels aligned across the two file tables.
 - **Do** pair each direction arrow with its action label and make unavailable actions visibly subdued.
-- **Don't** use the Civic Sky fill for routine toolbar actions.
+- **Don't** use the Focus Violet fill for routine toolbar actions.
 - **Don't** use comparison color as the sole state indicator.

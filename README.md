@@ -1,8 +1,8 @@
 # rsync4all
 
-rsync4all builds upstream rsync 3.5.2 for Windows, Linux, and macOS. It uses the
-same transfer protocol. The default remote shell is `ssh`, and the command on
-the remote host is `rsync`.
+rsync4all is a Dyne.org project that builds upstream rsync 3.5.2 for Windows,
+Linux, and macOS. It uses the same transfer protocol. The default remote shell
+is `ssh`, and the command on the remote host is `rsync`.
 
 ## Build on Windows
 
@@ -153,7 +153,7 @@ check protects local files when `--remove-source-files` is used.
 
 ## License
 
-Copyright (C) 2026 by Plan-B Foundation
+Copyright (C) 2026 by Dyne.org
 
 Rsync4All's original code and contributions are licensed under the
 [GNU General Public License version 3 or later](COPYING). Upstream rsync,

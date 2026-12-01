@@ -21,6 +21,7 @@
 #include "version.h"
 #include "latest-year.h"
 #include "git-version.h"
+#include "project.h"
 #include "default-cvsignore.h"
 #include "itypes.h"
 #include "lib/acl.h"
@@ -292,6 +293,8 @@ void print_rsync_version(enum logcode f)
 		json_line("protocol", verbuf);
 		json_line("copyright", copyright);
 		json_line("url", url);
+		json_line("project_copyright", RSYNC4ALL_COPYRIGHT);
+		json_line("project_url", RSYNC4ALL_PROJECT_URL);
 	} else {
 #if SUBPROTOCOL_VERSION != 0
 		char *subprotocol = istring(".PR%d", SUBPROTOCOL_VERSION);
@@ -301,6 +304,8 @@ void print_rsync_version(enum logcode f)
 		rprintf(f, "%s  version %s  protocol version %d%s\n",
 			RSYNC_NAME, rsync_version(), PROTOCOL_VERSION, subprotocol);
 		rprintf(f, "Copyright %s\n", copyright);
+		rprintf(f, "%s\n", RSYNC4ALL_COPYRIGHT);
+		rprintf(f, "Project: %s\n", RSYNC4ALL_PROJECT_URL);
 		rprintf(f, "Web site: %s\n", url);
 	}
 
@@ -365,7 +370,7 @@ void usage(enum logcode F)
   rprintf(F,"Use \"" RSYNC_NAME " --daemon --help\" to see the daemon-mode command-line options.\n");
 #endif
   rprintf(F,"Please see the rsync(1) and rsyncd.conf(5) manpages for full documentation.\n");
-  rprintf(F,"See https://rsync.samba.org/ for updates, bug reports, and answers\n");
+  rprintf(F,"Rsync4All updates and bug reports: " RSYNC4ALL_PROJECT_URL "\n");
 }
 
 void daemon_usage(enum logcode F)

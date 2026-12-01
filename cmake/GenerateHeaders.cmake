@@ -1,4 +1,4 @@
-# Copyright (C) 2026 by Plan-B Foundation
+# Copyright (C) 2026 by Dyne.org
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
