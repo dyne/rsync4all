@@ -41,6 +41,7 @@ extern char *sockopts;
 extern int default_af_hint;
 extern int connect_timeout;
 extern int pid_file_fd;
+extern int no_detach;
 
 #ifdef HAVE_SIGACTION
 static struct sigaction sigact;
@@ -734,6 +735,12 @@ void start_accept_loop(int port, int (*fn)(int, int))
 		pfds[i].fd = sp[i];
 		pfds[i].events = POLLIN;
 		pfds[i].revents = 0;
+	}
+
+	/* A desktop share reports readiness only after its listener is bound. */
+	if (no_detach && getenv("RSYNC4ALL_SHARE_READY")) {
+		fputs("RSYNC4ALL SHARE READY\n", stdout);
+		fflush(stdout);
 	}
 
 	/* now accept incoming connections - forking a new process

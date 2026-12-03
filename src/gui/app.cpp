@@ -5,10 +5,14 @@
 #include "browse.h"
 #include "identity.h"
 #include "operation-internal.h"
+#ifndef _WIN32
+#include "share-server.h"
+#endif
 
 #include "clay.h"
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
+#include <imkit/components.h>
 #include <imkit/theme.h>
 #include <imkit/widgets.h>
 
@@ -289,6 +293,9 @@ public:
     void draw()
     {
         poll();
+#ifndef _WIN32
+        share_.poll();
+#endif
         const auto state = operation_.state();
         now_ = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
         const auto* viewport = ImGui::GetMainViewport();
@@ -304,6 +311,10 @@ public:
         draw_comparison();
         draw_confirmation();
         draw_details();
+        draw_direct_upload();
+#ifndef _WIN32
+        draw_share();
+#endif
         ImGui::End();
     }
 
@@ -434,7 +445,7 @@ private:
             last_percent_ = 100;
             message(request->action == Action::download ? "Download complete." : "Upload complete.");
             open_local(local_dir_, false);
-            if (request->action == Action::upload)
+            if (request->action == Action::upload && request->refresh_after_upload)
                 begin_browse(*remote_, remote_dir_, true);
         }
     }
@@ -533,6 +544,37 @@ private:
         ImGui::PushFont(heading_font, font_pixels(19));
         ImGui::TextUnformatted(remote ? "Remote files" : "Local files");
         ImGui::PopFont();
+        if (remote) {
+            const auto* file = local_.find(local_.selected);
+            ImGui::SameLine();
+            ImGui::BeginDisabled(busy || !file || file->kind != Kind::file);
+            if (button("Upload to URL")) {
+                direct_upload_file_ = file->name;
+                direct_upload_open_ = true;
+            }
+            ImGui::EndDisabled();
+            if (!file || file->kind != Kind::file) {
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                    ImGui::SetTooltip("Select a local file first.");
+            }
+        }
+#ifndef _WIN32
+        else {
+            ImGui::SameLine();
+            const auto* label = share_.state() == ShareState::running
+                ? "Sharing###share-folder" : "Share folder###share-folder";
+            if (button(label)) {
+                share_open_ = true;
+                share_copied_ = false;
+                if (share_folder_.empty())
+                    share_folder_ = path_text(local_dir_);
+                share_addresses_ = share_addresses();
+                if (std::find(share_addresses_.begin(), share_addresses_.end(), share_options_.address)
+                        == share_addresses_.end())
+                    share_options_.address = share_addresses_.front();
+            }
+        }
+#endif
 
         auto& pane = remote ? remote_pane_ : local_;
         ImGui::BeginDisabled(busy || (remote ? !remote_ || remote_dir_ == "/" || remote_dir_ == "." || modules()
@@ -1038,6 +1080,188 @@ private:
         ImGui::EndPopup();
     }
 
+    void draw_direct_upload()
+    {
+        constexpr auto title = "Upload to URL";
+        const bool opening = std::exchange(direct_upload_open_, false);
+        if (opening) {
+            direct_upload_error_.clear();
+            ImGui::OpenPopup(title);
+        }
+        const auto width = ImGui::GetMainViewport()->WorkSize.x - 24 * dpi_scale;
+        ImGui::SetNextWindowSize({(std::min)(540 * dpi_scale, width), 0}, ImGuiCond_Appearing);
+        if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            return;
+
+        ImGui::TextUnformatted("File");
+        line_text(display_text(direct_upload_file_), ImGui::GetContentRegionAvail().x, palette.muted);
+        ImGui::Spacing();
+        ImGui::TextUnformatted("Destination URL");
+        ImGui::SetNextItemWidth(-1);
+        if (opening)
+            ImGui::SetKeyboardFocusHere();
+        ImGui::InputTextWithHint("##upload-url", "rsync://user@host:8873/share/", &direct_upload_url_);
+        ImGui::TextWrapped("A file with the same name can be replaced.");
+        if (!direct_upload_error_.empty()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, palette.error);
+            ImGui::TextWrapped("%s", direct_upload_error_.c_str());
+            ImGui::PopStyleColor();
+        }
+        ImGui::Spacing();
+        if (imkit::ActionButton("Upload")) {
+            try {
+                const auto first = direct_upload_url_.find_first_not_of(" \t");
+                const auto last = direct_upload_url_.find_last_not_of(" \t");
+                const auto url = first == std::string::npos ? std::string_view{}
+                    : std::string_view(direct_upload_url_).substr(first, last - first + 1);
+                if (!url.starts_with("rsync://"))
+                    throw std::runtime_error("Enter an rsync:// URL with a module name.");
+                auto remote = parse_remote(url);
+                if (remote.path.empty() || remote.path.starts_with('/'))
+                    throw std::runtime_error("Enter an rsync:// URL with a module name.");
+                start({Action::upload, remote, remote.path, local_dir_, direct_upload_file_, false}, "Uploading…");
+                ImGui::CloseCurrentPopup();
+            } catch (const std::exception& error) {
+                direct_upload_error_ = error.what();
+            }
+        }
+        ImGui::SameLine();
+        if (button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+            ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+
+#ifndef _WIN32
+    void draw_share_settings()
+    {
+        ImGui::TextUnformatted("Folder");
+        const auto& style = ImGui::GetStyle();
+        ImGui::PushFont(heading_font, font_pixels(15));
+        const float local_button = ImGui::CalcTextSize("Use local folder").x + 2 * style.FramePadding.x;
+        ImGui::PopFont();
+        ImGui::SetNextItemWidth(-local_button - style.ItemSpacing.x);
+        ImGui::InputText("##share-folder", &share_folder_, ImGuiInputTextFlags_ElideLeft);
+        ImGui::SameLine();
+        if (button("Use local folder"))
+            share_folder_ = path_text(local_dir_);
+
+        ImGui::Spacing();
+        ImGui::TextUnformatted("Access");
+        constexpr const char* modes[] = {"Read only", "Read/write", "Blind upload"};
+        auto mode = static_cast<int>(share_options_.access);
+        ImGui::SetNextItemWidth(-1);
+        if (imkit::Combo("##share-access", &mode, modes, static_cast<int>(std::size(modes))))
+            share_options_.access = static_cast<ShareAccess>(mode);
+        if (share_options_.access == ShareAccess::blind_upload)
+            ImGui::TextWrapped("Guests can upload and replace files. Listing, downloads, and --delete are blocked.");
+
+        ImGui::Spacing();
+        const auto preview = share_options_.address == "127.0.0.1"
+            ? "This computer only" : share_options_.address.c_str();
+        if (ImGui::BeginTable("Share endpoint", 2, ImGuiTableFlags_SizingStretchProp
+                | ImGuiTableFlags_NoPadOuterX)) {
+            ImGui::TableSetupColumn("Listen on", ImGuiTableColumnFlags_WidthStretch, 3.f);
+            ImGui::TableSetupColumn("Port", ImGuiTableColumnFlags_WidthStretch, 1.f);
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted("Listen on");
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted("Port");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            if (imkit::BeginCombo("##share-address", preview)) {
+                for (const auto& address : share_addresses_) {
+                    if (imkit::Selectable(address == "127.0.0.1" ? "This computer only" : address.c_str(),
+                            address == share_options_.address))
+                        share_options_.address = address;
+                }
+                imkit::EndCombo();
+            }
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-1);
+            ImGui::InputInt("##share-port", &share_options_.port, 0, 0);
+            ImGui::EndTable();
+        }
+        if (share_options_.address != "127.0.0.1")
+            ImGui::TextWrapped("Rsync transfers are unencrypted. Use a trusted network.");
+
+        ImGui::Spacing();
+        if (imkit::Checkbox("Protect with a password", &share_protected_) && !share_protected_)
+            erase_secret_bytes(share_password_.data(), share_password_.size());
+        if (share_protected_) {
+            ImGui::TextUnformatted("Password");
+            ImGui::SetNextItemWidth(-1);
+            ImGui::InputText("##share-password", share_password_.data(), share_password_.size(),
+                ImGuiInputTextFlags_Password | ImGuiInputTextFlags_NoUndoRedo);
+        }
+
+        ImGui::Spacing();
+        ImGui::BeginDisabled(share_folder_.empty() || (share_protected_ && !share_password_[0]));
+        if (imkit::ActionButton("Start sharing")) {
+            share_error_.clear();
+            try {
+                share_options_.folder = path_from_text(share_folder_);
+                const std::string_view password = share_protected_ ? share_password_.data() : "";
+                share_.start(share_options_, password);
+                erase_secret_bytes(share_password_.data(), share_password_.size());
+                share_copied_ = false;
+            } catch (const std::exception& error) {
+                share_error_ = error.what();
+            }
+        }
+        ImGui::EndDisabled();
+    }
+
+    void draw_share()
+    {
+        if (!share_open_)
+            return;
+        const auto* viewport = ImGui::GetMainViewport();
+        const auto center = viewport->GetWorkCenter();
+        const auto width = (std::min)(520 * dpi_scale, viewport->WorkSize.x - 24 * dpi_scale);
+        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, {.5f, .5f});
+        ImGui::SetNextWindowSizeConstraints({width, 0}, {width, viewport->WorkSize.y - 24 * dpi_scale});
+        if (ImGui::Begin("Share folder", &share_open_,
+                ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse)) {
+            const auto state = share_.state();
+            if (state == ShareState::stopped) {
+                draw_share_settings();
+            } else {
+                if (state == ShareState::running) {
+                    ImGui::TextColored(palette.match, "Sharing");
+                    ImGui::TextWrapped("%s", display_text(share_folder_).c_str());
+                    ImGui::Spacing();
+                    ImGui::TextUnformatted("Share URL");
+                    auto url = share_.url();
+                    ImGui::SetNextItemWidth(-1);
+                    ImGui::InputText("##share-url", &url, ImGuiInputTextFlags_ReadOnly
+                        | ImGuiInputTextFlags_AutoSelectAll);
+                    if (button(share_copied_ ? "Copied###copy-url" : "Copy URL###copy-url")) {
+                        ImGui::SetClipboardText(url.c_str());
+                        share_copied_ = true;
+                    }
+                    ImGui::TextWrapped("Sharing stays active until you stop it or quit Rsync4All.");
+                } else {
+                    ImGui::TextUnformatted(state == ShareState::starting ? "Starting share…" : "Stopping share…");
+                }
+                ImGui::Spacing();
+                ImGui::BeginDisabled(state == ShareState::stopping);
+                if (button("Stop sharing"))
+                    share_.stop();
+                ImGui::EndDisabled();
+            }
+            const auto& error = share_error_.empty() ? share_.error() : share_error_;
+            if (!error.empty()) {
+                ImGui::PushStyleColor(ImGuiCol_Text, palette.error);
+                ImGui::TextWrapped("%s", error.c_str());
+                ImGui::PopStyleColor();
+            }
+        }
+        ImGui::End();
+        if (!share_open_)
+            erase_secret_bytes(share_password_.data(), share_password_.size());
+    }
+#endif
+
     void draw_details()
     {
         // The button lives in a Clay child window, but the dialog is owned by the workspace.
@@ -1064,6 +1288,18 @@ private:
     std::string address_, local_address_, remote_dir_;
     std::string status_ = "Enter a host to connect.";
     std::string transfer_title_, details_;
+    std::string direct_upload_url_, direct_upload_file_, direct_upload_error_;
+    bool direct_upload_open_ = false;
+#ifndef _WIN32
+    ShareServer share_;
+    ShareOptions share_options_;
+    std::vector<std::string> share_addresses_;
+    std::string share_folder_, share_error_;
+    std::array<char, share_password_capacity> share_password_{};
+    bool share_open_ = false;
+    bool share_protected_ = false;
+    bool share_copied_ = false;
+#endif
     bool error_ = false;
     bool show_details_ = false;
     bool show_settings_ = false;

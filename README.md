@@ -74,6 +74,26 @@ Select an interrupted file again to resume from
 the partial data retained by rsync. The download graph shows bytes read from
 the peer over the last minute. Uploads require write access on the remote host.
 
+### Share a folder
+
+On Linux and macOS, click **Share folder** in the Local files pane. Enter an
+absolute path or use the current local folder. Choose **Read only** for
+downloads, **Read/write** for transfers in both directions, or **Blind upload**
+to accept uploads while blocking listing, downloads, and `--delete`. An
+upload can replace a file with the same name.
+
+The share listens on this computer by default on port `8873`. Select a
+network address to allow other machines to connect. Rsync daemon traffic
+is unencrypted. **Protect with a password** lets you set the password for
+the `share` account. The share URL includes the username and the daemon asks
+for the password on connection.
+
+Click **Start sharing** and **Copy URL** once the server is listening.
+To send a file to a blind share, select a local file, click **Upload to URL**
+in the Remote files pane, and paste the URL. The daemon runs in the foreground
+with the current user's permissions. **Stop sharing** or quitting Rsync4All
+ends the share. You can minimize the app while it is running.
+
 ## Build on Linux with musl
 
 Use CMake, Ninja, Python, and a musl C toolchain. Pass the compiler and the CPU
