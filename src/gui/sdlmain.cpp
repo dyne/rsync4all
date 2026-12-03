@@ -5,6 +5,7 @@
 #include "browse.h"
 #include "identity.h"
 #include "operation.h"
+#include "share-server.h"
 
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_sdlrenderer3.h"
@@ -150,6 +151,8 @@ int main(int argc, char** argv)
     std::signal(SIGPIPE, SIG_IGN);
     if (const auto askpass = desktop::serve_ssh_prompt(argc, argv))
         return *askpass;
+    if (argc > 1 && std::string_view(argv[1]) == "--share-supervisor")
+        return desktop::run_share_supervisor(argc, argv);
     const std::string_view option = argc == 2 ? argv[1] : "";
     if (option == "--video-drivers") {
         for (int i = 0; i < SDL_GetNumVideoDrivers(); ++i)

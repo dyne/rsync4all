@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "operation-internal.h"
+#include "share-server.h"
 
 #include <SDL3/SDL.h>
 
+#include <arpa/inet.h>
 #include <fcntl.h>
+#include <ifaddrs.h>
+#include <net/if.h>
+#include <poll.h>
 #include <spawn.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -15,7 +20,9 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <charconv>
 #include <csignal>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <sstream>
@@ -89,14 +96,14 @@ struct Pipe {
     Fd read, write;
 };
 
-void write_all(int fd, std::string_view bytes)
+void write_all(int fd, std::string_view bytes, const char* step = "Write the authentication response")
 {
     while (!bytes.empty()) {
         const auto count = write(fd, bytes.data(), bytes.size());
         if (count < 0 && errno == EINTR)
             continue;
         if (count <= 0)
-            fail("Write the authentication response");
+            fail(step);
         bytes.remove_prefix(static_cast<std::size_t>(count));
     }
 }
@@ -271,11 +278,32 @@ public:
     {
         if (pid_ > 0) {
             kill(-pid_, SIGKILL);
-            while (waitpid(pid_, nullptr, 0) < 0 && errno == EINTR) {}
+            wait();
         }
     }
 
     void interrupt() const { kill(pid_, SIGINT); }
+
+    void terminate() const { kill(-pid_, SIGTERM); }
+
+    void wait()
+    {
+        if (pid_ <= 0)
+            return;
+        while (waitpid(pid_, nullptr, 0) < 0 && errno == EINTR) {}
+        pid_ = -1;
+    }
+
+    // Keep the leader unreaped until its group has been stopped.
+    bool has_exited() const
+    {
+        siginfo_t info{};
+        while (waitid(P_PID, static_cast<id_t>(pid_), &info, WEXITED | WNOHANG | WNOWAIT) < 0) {
+            if (errno != EINTR)
+                fail("Read the share daemon status");
+        }
+        return info.si_pid != 0;
+    }
 
     std::optional<unsigned> exit_code()
     {
@@ -313,15 +341,111 @@ std::vector<std::string> child_environment(const SshPromptChannel& ssh, const st
     return result;
 }
 
+constexpr std::string_view share_ready = "RSYNC4ALL SHARE READY\n";
+
+std::vector<std::string> process_environment()
+{
+    std::vector<std::string> result;
+    for (auto entry = environ; *entry; ++entry)
+        result.emplace_back(*entry);
+    return result;
+}
+
+std::filesystem::path binary_directory()
+{
+    const char* base = SDL_GetBasePath();
+    if (!base)
+        throw std::runtime_error("Could not locate the rsync4all installation.");
+    return base;
+}
+
+void validate_share_endpoint(std::string_view address, int port)
+{
+    in_addr ipv4{};
+    if (inet_pton(AF_INET, std::string(address).c_str(), &ipv4) != 1
+            || ipv4.s_addr == htonl(INADDR_ANY))
+        throw std::runtime_error("Choose a specific address for the share.");
+    if (port < 1024 || port > 65535)
+        throw std::runtime_error("Enter a port between 1024 and 65535.");
+}
+
+class ShareFiles {
+public:
+    ShareFiles()
+    {
+        if (!mkdtemp(directory_))
+            fail("Create the private share directory");
+    }
+    ~ShareFiles()
+    {
+        std::error_code error;
+        std::filesystem::remove_all(directory_, error);
+    }
+    ShareFiles(const ShareFiles&) = delete;
+    ShareFiles& operator=(const ShareFiles&) = delete;
+    std::string config() const { return std::string(directory_) + "/rsyncd.conf"; }
+    std::string secrets() const { return std::string(directory_) + "/secrets"; }
+
+private:
+    char directory_[sizeof "/tmp/rsync4all-share-XXXXXX"] = "/tmp/rsync4all-share-XXXXXX";
+};
+
+struct SharePassword {
+    std::array<char, share_password_capacity> bytes{};
+    std::size_t size = 0;
+    ~SharePassword() { erase_secret_bytes(bytes.data(), bytes.size()); }
+
+    bool read_from_parent()
+    {
+        while (size < bytes.size()) {
+            const auto count = read(STDIN_FILENO, bytes.data() + size, 1);
+            if (count < 0 && errno == EINTR)
+                continue;
+            if (count < 0)
+                fail("Read the share password");
+            if (count == 0)
+                return false;
+            if (bytes[size] == '\n')
+                return true;
+            if (bytes[size] == '\r' || bytes[size] == '\0')
+                throw std::runtime_error("The share password contains an invalid character.");
+            ++size;
+        }
+        throw std::runtime_error("The share password is too long.");
+    }
+};
+
+void write_share_files(const ShareFiles& files, std::string_view access, const SharePassword& password)
+{
+    const char* step = "Write the share configuration";
+    const Fd config(open(files.config().c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600));
+    if (!config)
+        fail(step);
+    write_all(config.get(), "[share]\npath = %RSYNC4ALL_SHARE_ROOT%\nuse chroot = no\n"
+        "munge symlinks = yes\n", step);
+    write_all(config.get(), access == "r" ? "read only = yes\n" : "read only = no\n", step);
+    if (access == "w")
+        write_all(config.get(), "write only = yes\nlist = no\nrefuse options = delete\n", step);
+
+    if (password.size != 0) {
+        write_all(config.get(), "auth users = share\nstrict modes = yes\n"
+            "secrets file = %RSYNC4ALL_SHARE_SECRETS%\n", step);
+        step = "Write the share password file";
+        const Fd secrets(open(files.secrets().c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600));
+        if (!secrets)
+            fail(step);
+        write_all(secrets.get(), "share:", step);
+        write_all(secrets.get(), {password.bytes.data(), password.size}, step);
+        write_all(secrets.get(), "\n", step);
+    }
+}
+
 } // namespace
 
 Result Operation::run(const Request& request, bool& retry_password)
 {
     retry_password = false;
-    const char* executable_dir = SDL_GetBasePath();
-    if (!executable_dir)
-        throw std::runtime_error("Could not locate the rsync4all installation.");
-    const std::filesystem::path base(executable_dir);
+    const auto base = binary_directory();
     const bool uses_ssh = request.remote.transport == Transport::ssh;
     const bool transfer = request.action != Action::browse;
     std::string command = "/usr/bin/ssh -o StrictHostKeyChecking=ask -o BatchMode=no"
@@ -481,6 +605,181 @@ Result Operation::run(const Request& request, bool& retry_password)
             erase_secret(answer->secret);
         }
         std::this_thread::sleep_for(25ms);
+    }
+}
+
+struct ShareServer::Session {
+    Session(const std::vector<std::string>& args, std::string_view password)
+        : child(args, process_environment(), control.read, events.write, events.write)
+    {
+        control.read.reset();
+        events.write.reset();
+        try {
+            nonblocking(events.read);
+            write_all(control.write.get(), password);
+            write_all(control.write.get(), "\n");
+        } catch (...) {
+            control.write.reset();
+            child.wait();
+            throw;
+        }
+    }
+
+    ~Session()
+    {
+        control.write.reset();
+        child.wait();
+    }
+
+    Pipe control, events;
+    Child child;
+    std::string log;
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + 5s;
+};
+
+ShareServer::ShareServer() = default;
+ShareServer::~ShareServer() = default;
+
+void ShareServer::start(const ShareOptions& options, std::string_view password)
+{
+    if (session_)
+        return;
+    error_.clear();
+    if (!options.folder.is_absolute())
+        throw std::runtime_error("Enter the full path of a folder to share.");
+    std::error_code error;
+    const auto root = std::filesystem::canonical(options.folder, error);
+    if (error || !std::filesystem::is_directory(root, error))
+        throw std::runtime_error("Choose an existing folder you can access.");
+    const int permissions = R_OK | X_OK | (options.access == ShareAccess::read_only ? 0 : W_OK);
+    if (access(root.c_str(), permissions) < 0)
+        fail("Access the share folder");
+    if (root.native().size() >= 2048)
+        throw std::runtime_error("The folder path is too long for the share daemon.");
+    if (password.size() >= share_password_capacity || password.find_first_of("\r\n") != password.npos
+            || password.find('\0') != password.npos)
+        throw std::runtime_error("Enter a share password without line breaks.");
+    validate_share_endpoint(options.address, options.port);
+
+    const auto port = std::to_string(options.port);
+    auto url = std::string(password.empty() ? "rsync://" : "rsync://share@")
+        + options.address + ":" + port + "/share/";
+    const auto access = options.access == ShareAccess::read_only ? "r"
+        : options.access == ShareAccess::read_write ? "rw" : "w";
+    const auto gui = (binary_directory() / "rsync4all-gui").string();
+    const std::vector<std::string> args{gui, "--share-supervisor", root.native(), options.address, port, access};
+    session_ = std::make_unique<Session>(args, password);
+    state_ = ShareState::starting;
+    url_ = std::move(url);
+}
+
+void ShareServer::stop()
+{
+    if (session_) {
+        session_->control.write.reset();
+        state_ = ShareState::stopping;
+    }
+}
+
+void ShareServer::poll()
+{
+    if (!session_)
+        return;
+    auto& session = *session_;
+    const auto collect = [&] {
+        drain(session.events.read.get(), session.log, 8192);
+        if (const auto ready = session.log.find(share_ready); ready != session.log.npos) {
+            session.log.erase(ready, share_ready.size());
+            if (state_ == ShareState::starting)
+                state_ = ShareState::running;
+        }
+        if (session.log.size() > 8192)
+            session.log.erase(0, session.log.size() - 8192);
+    };
+    collect();
+    if (session.child.exit_code()) {
+        collect();
+        if (state_ != ShareState::stopping)
+            error_ = session.log.empty() ? "The share daemon exited." : session.log;
+        session_.reset();
+        state_ = ShareState::stopped;
+        url_.clear();
+    } else if (state_ == ShareState::starting && std::chrono::steady_clock::now() >= session.deadline) {
+        error_ = "The share daemon did not start listening. Check the selected address and port.";
+        stop();
+    }
+}
+
+std::vector<std::string> share_addresses()
+{
+    std::vector<std::string> result{"127.0.0.1"};
+    ifaddrs* list = nullptr;
+    if (getifaddrs(&list) == 0) {
+        const std::unique_ptr<ifaddrs, decltype(&freeifaddrs)> interfaces(list, freeifaddrs);
+        for (auto* item = list; item; item = item->ifa_next) {
+            if (!item->ifa_addr || item->ifa_addr->sa_family != AF_INET
+                    || !(item->ifa_flags & IFF_UP) || (item->ifa_flags & IFF_LOOPBACK))
+                continue;
+            char address[INET_ADDRSTRLEN];
+            const auto& ip = reinterpret_cast<const sockaddr_in*>(item->ifa_addr)->sin_addr;
+            if (inet_ntop(AF_INET, &ip, address, sizeof address)
+                    && std::find(result.begin(), result.end(), address) == result.end())
+                result.emplace_back(address);
+        }
+    }
+    return result;
+}
+
+int run_share_supervisor(int argc, char** argv)
+{
+    if (argc != 6)
+        return 2;
+    try {
+        const std::string_view port(argv[4]), access(argv[5]);
+        int number = 0;
+        const auto [end, error] = std::from_chars(port.data(), port.data() + port.size(), number);
+        if (error != std::errc{} || end != port.data() + port.size()
+                || (access != "r" && access != "rw" && access != "w"))
+            return 2;
+        validate_share_endpoint(argv[3], number);
+        ShareFiles files;
+        {
+            SharePassword password;
+            if (!password.read_from_parent())
+                return 0;
+            write_share_files(files, access, password);
+        }
+
+        if (setenv("RSYNC4ALL_SHARE_ROOT", argv[2], 1)
+                || setenv("RSYNC4ALL_SHARE_SECRETS", files.secrets().c_str(), 1)
+                || setenv("RSYNC4ALL_SHARE_READY", "1", 1))
+            fail("Set the share daemon environment");
+        const auto daemon = (binary_directory() / "rsync4all").string();
+        const std::vector<std::string> args{daemon, "--daemon", "--no-detach", "--ipv4",
+            "--config=" + files.config(), std::string("--address=") + argv[3],
+            "--port=" + std::string(port)};
+        const Fd input(open("/dev/null", O_RDONLY | O_CLOEXEC));
+        const Fd output(dup(STDOUT_FILENO));
+        if (!input || !output)
+            fail("Open the share daemon streams");
+        close_on_exec(output);
+        Child child(args, process_environment(), input, output, output);
+
+        pollfd parent{STDIN_FILENO, POLLIN, 0};
+        while (!child.has_exited()) {
+            const int ready = ::poll(&parent, 1, 100);
+            if (ready > 0) {
+                child.terminate();
+                std::this_thread::sleep_for(250ms);
+                return 0;
+            }
+            if (ready < 0 && errno != EINTR)
+                fail("Watch the share lifetime");
+        }
+        return 1;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "%s\n", error.what());
+        return 1;
     }
 }
 

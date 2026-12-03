@@ -218,6 +218,17 @@ The status, progress, percentage, current download rate, and plot share a single
 
 Authentication, file comparison, file replacement confirmation, and rsync details use the panel color on a dimmed workspace. A password request opens at a stable size and focuses the masked input. Long authentication messages scroll above the controls. Escape cancels authentication or replacement and closes comparison or details.
 
+### Folder sharing
+
+Share Folder opens beside the file workspace. Group the folder, access,
+network address, and password in reading order. While sharing is active,
+show the folder and copyable URL with a Stop Sharing action. The local pane
+keeps the active sharing state visible when the panel is closed.
+
+Upload to URL starts from a selected local file and asks for the destination
+module. It uses the same upload progress and authentication prompts as other
+transfers.
+
 ### Appearance settings
 
 Settings opens from the connection bar with the project name, copyright notice, and build version above the Appearance controls. The Theme and Font size controls preview changes immediately while the dialog stays open. System is the default and follows the OS theme when available. Light and Dark override it. The dialog keeps Close reachable at the largest font size.

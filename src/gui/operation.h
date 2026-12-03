@@ -26,6 +26,7 @@ struct Request {
     std::string directory;
     std::filesystem::path local;
     std::string file;
+    bool refresh_after_upload = true;
 };
 
 struct OperationState {

@@ -175,6 +175,7 @@ jobs:
           PROJECT_VERSION: ${{ needs.version.outputs.version }}
         run: |
           python3 tests/unix_smoke.py out/bin/rsync4all "$PROJECT_VERSION"
+          python3 tests/share_smoke.py out/bin/rsync4all-gui out/bin/rsync4all
           out/bin/rsync4all-gui --video-drivers > build/video-drivers.txt
           grep -Fx x11 build/video-drivers.txt
           grep -Fx fbdev build/video-drivers.txt
@@ -224,6 +225,7 @@ jobs:
             otool -L "$binary"
           done
           python3 tests/unix_smoke.py out/bin/rsync4all "$PROJECT_VERSION"
+          python3 tests/share_smoke.py out/bin/rsync4all-gui out/bin/rsync4all
           SDL_VIDEO_DRIVER=cocoa out/bin/rsync4all-gui --smoke-test
           tar -czf "rsync4all-$BUILD_LABEL-macos-$TARGET_ARCH.tar.gz" -C out .
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
